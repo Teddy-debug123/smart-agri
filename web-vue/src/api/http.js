@@ -6,8 +6,8 @@ import { auth } from '../store/auth';
  * @param {{method?:string, body?:any, base?:string, raw?:boolean}} opt
  */
 export async function request(path, opt = {}) {
-  const { method = 'GET', body, base } = opt;
-  const headers = { 'Content-Type': 'application/json' };
+  const { method = 'GET', body, base, headers: extraHeaders } = opt;
+  const headers = { 'Content-Type': 'application/json', ...(extraHeaders || {}) };
   if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
 
   const res = await fetch((base || '') + path, {

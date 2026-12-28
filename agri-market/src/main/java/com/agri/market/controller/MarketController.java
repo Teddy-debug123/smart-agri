@@ -1,21 +1,18 @@
 package com.agri.market.controller;
 
-import cn.hutool.core.util.IdUtil;
 import com.agri.common.exception.BizException;
 import com.agri.common.result.R;
-import com.agri.common.util.UserContext;
 import com.agri.market.client.FarmClient;
-import com.agri.market.client.UserClient;
 import com.agri.market.entity.Order;
 import com.agri.market.entity.Product;
 import com.agri.market.mapper.OrderMapper;
 import com.agri.market.mapper.ProductMapper;
+import com.agri.market.service.MarketService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,10 +27,10 @@ public class MarketController {
     private OrderMapper orderMapper;
 
     @Autowired
-    private FarmClient farmClient;
+    private MarketService marketService;
 
     @Autowired
-    private UserClient userClient;
+    private FarmClient farmClient;
 
     @GetMapping("/products")
     public R<List<Product>> products(@RequestParam(value = "farmId", required = false) Long farmId,
@@ -68,52 +65,18 @@ public class MarketController {
     }
 
     /**
-     * 下单：远程获取买家信息与批次所属地块，校验库存并扣减
+     * 立即下单（幂等）
+     *
+     * 幂等键：请求头 X-Request-Id，或 body 里的 requestNo；
+     * 都不传时服务端按「买家 + 商品 + 数量 + 30 秒窗口」自动生成，前端连点也只会成一单。
      */
     @PostMapping("/orders")
-    public R<Order> createOrder(@RequestBody Order req) {
-        if (req.getProductId() == null || req.getQuantity() == null || req.getQuantity() <= 0) {
-            throw new BizException("商品与购买数量不能为空");
-        }
-        Product product = productMapper.selectById(req.getProductId());
-        if (product == null || product.getStatus() == null || product.getStatus() != 1) {
-            throw new BizException("商品不存在或已下架");
-        }
-        if (product.getStock() < req.getQuantity()) {
-            throw new BizException("库存不足，当前库存 " + product.getStock());
-        }
-
-        Long buyerId = UserContext.getUserId() != null ? UserContext.getUserId() : req.getBuyerId();
-        if (buyerId == null) {
-            throw new BizException("请先登录或指定买家");
-        }
-        String buyerName = req.getBuyerName();
-        try {
-            Map<String, Object> user = userClient.user(buyerId).getData();
-            if (user != null && user.get("realName") != null) {
-                buyerName = String.valueOf(user.get("realName"));
-            }
-        } catch (Exception e) {
-            if (buyerName == null) {
-                buyerName = "用户" + buyerId;
-            }
-        }
-
-        product.setStock(product.getStock() - req.getQuantity());
-        productMapper.updateById(product);
-
-        Order order = new Order();
-        order.setOrderNo("AG" + IdUtil.getSnowflakeNextIdStr());
-        order.setProductId(product.getId());
-        order.setProductName(product.getName());
-        order.setBuyerId(buyerId);
-        order.setBuyerName(buyerName);
-        order.setQuantity(req.getQuantity());
-        order.setAmount(product.getPrice().multiply(BigDecimal.valueOf(req.getQuantity())));
-        order.setStatus(0);
-        order.setCreateTime(LocalDateTime.now());
-        orderMapper.insert(order);
-        return R.ok(order);
+    public R<Order> createOrder(@RequestBody Order req,
+                                @RequestHeader(value = "X-Request-Id", required = false) String headerRequestNo) {
+        String requestNo = headerRequestNo != null && !headerRequestNo.trim().isEmpty()
+                ? headerRequestNo : req.getRequestNo();
+        return R.ok(marketService.createOrder(req.getBuyerId(), req.getProductId(), req.getQuantity(),
+                req.getBuyerName(), requestNo));
     }
 
     @GetMapping("/orders")

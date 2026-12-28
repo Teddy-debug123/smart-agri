@@ -671,9 +671,21 @@ CREATE TABLE t_order (
   quantity INT,
   amount DECIMAL(12,2),
   status TINYINT DEFAULT 0 COMMENT '0-待付款 1-已付款 2-已发货 3-已完成',
+  request_no VARCHAR(64) NULL COMMENT '幂等键，唯一索引保证同一请求只落一单',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_request_no (request_no),
   KEY idx_buyer (buyer_id)
 ) COMMENT '订单表';
+DROP TABLE IF EXISTS t_cart;
+CREATE TABLE t_cart (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  buyer_id BIGINT NOT NULL COMMENT '买家（登录用户 id）',
+  product_id BIGINT NOT NULL,
+  quantity INT NOT NULL DEFAULT 1,
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_buyer_product (buyer_id, product_id)
+) COMMENT '购物车表：一个买家 + 一个商品只有一条';
 INSERT INTO t_order(order_no,product_id,product_name,buyer_id,buyer_name,quantity,amount,status,create_time) VALUES
 ('AG20261201001',1,'普罗旺斯番茄',2,'李秀兰',20,130.00,3,'2026-12-01 10:20:00'),
 ('AG20261205002',3,'水果黄瓜',3,'王海涛',15,63.00,2,'2026-12-05 14:10:00'),
