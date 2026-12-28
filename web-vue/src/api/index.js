@@ -128,8 +128,16 @@ export const runCheck = (farmId) =>
 
 /* ---------- agri-market :8086 ---------- */
 export const listProducts = () => request('/products', { base: SVC.market });
-export const createOrder = (productId, quantity) =>
-  request('/orders', { base: SVC.market, method: 'POST', body: { productId, quantity } });
+
+/** 立即下单：requestId 作为幂等键，同一次点击重发也只会成一单 */
+export const createOrder = (productId, quantity, requestId) =>
+  request('/orders', {
+    base: SVC.market,
+    method: 'POST',
+    body: { productId, quantity },
+    headers: requestId ? { 'X-Request-Id': requestId } : undefined
+  });
+
 export const listOrders = (buyerId) =>
   request(`/orders${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market });
 export const marketSummary = () => request('/market/summary', { base: SVC.market });
@@ -168,3 +176,43 @@ export const applyForecastPlan = (id) =>
   request(`/api/v1/forecast/plans/${id}/apply`, { base: SVC.forecast, method: 'POST' });
 export const forecastOverview = () => request('/api/v1/forecast/stats/overview', { base: SVC.forecast });
 export const forecastConfig = () => request('/api/v1/forecast/config', { base: SVC.forecast });
+
+/* ---------- 商城购物车与订单付款 ---------- */
+/** 订单付款：把勾选的待付款订单改成已付款 */
+export const payOrders = (buyerId, orderIds) =>
+  request(`/orders/pay${buyerId ? `?buyerId=${buyerId}` : ''}`, {
+    base: SVC.market,
+    method: 'POST',
+    body: { orderIds }
+  });
+
+/* 购物车 */
+export const listCart = (buyerId) =>
+  request(`/cart${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market });
+
+export const addToCart = (productId, quantity, buyerId) =>
+  request('/cart/items', { base: SVC.market, method: 'POST', body: { productId, quantity, buyerId } });
+
+export const updateCartItem = (id, quantity, buyerId) =>
+  request(`/cart/items/${id}?quantity=${quantity}${buyerId ? `&buyerId=${buyerId}` : ''}`, {
+    base: SVC.market,
+    method: 'PUT'
+  });
+
+export const removeCartItem = (id, buyerId) =>
+  request(`/cart/items/${id}${buyerId ? `?buyerId=${buyerId}` : ''}`, {
+    base: SVC.market,
+    method: 'DELETE'
+  });
+
+export const clearCart = (buyerId) =>
+  request(`/cart${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market, method: 'DELETE' });
+
+/** 购物车结算：requestId 是整批结算的幂等键；itemIds 传了表示只结算勾选的条目 */
+export const checkoutCart = (buyerId, requestId, itemIds) =>
+  request(`/cart/checkout${buyerId ? `?buyerId=${buyerId}` : ''}`, {
+    base: SVC.market,
+    method: 'POST',
+    headers: requestId ? { 'X-Request-Id': requestId } : undefined,
+    body: itemIds && itemIds.length ? { itemIds } : undefined
+  });

@@ -76,6 +76,18 @@ const routes = [
     meta: { title: '农品商城', service: 'agri-market', icon: 'market', group: '经营与系统', zone: '商城' }
   },
   {
+    path: '/cart',
+    name: 'cart',
+    component: () => import('../views/CartView.vue'),
+    meta: { title: '购物车', service: 'agri-market', icon: 'market', group: '经营与系统', zone: '商城' }
+  },
+  {
+    path: '/orders',
+    name: 'orders',
+    component: () => import('../views/OrdersView.vue'),
+    meta: { title: '我的订单', service: 'agri-market', icon: 'box', group: '经营与系统', zone: '商城' }
+  },
+  {
     path: '/system',
     name: 'system',
     component: () => import('../views/SystemView.vue'),

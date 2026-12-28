@@ -257,10 +257,33 @@ E:\jdk11\bin\java.exe -jar agri-data\target\agri-data-1.0.0.jar
 | --- | --- | --- |
 | GET | /products?farmId=&name= | 在售农产品 |
 | POST | /products | 上架（Feign 校验地块） |
-| POST | /orders | 下单（校验库存、扣减、Feign 查买家） |
+| POST | /orders | 立即下单（幂等、原子扣库存、Feign 查买家） |
 | GET | /orders?buyerId= | 订单列表 |
+| POST | /orders/pay?buyerId= | 订单付款，body `{orderIds:[...]}`，只把「待付款」改成「已付款」，已付款的自动跳过 |
 | PUT | /orders/{id}/status?status= | 订单状态流转 |
 | GET | /market/summary | 订单数、销售额、热销商品 |
+| POST | /cart/items | 加入购物车 `{productId, quantity, buyerId}`，同商品重复加购累加 |
+| GET | /cart?buyerId= | 购物车列表（带单价、库存、小计、合计） |
+| PUT | /cart/items/{id}?quantity= | 改数量，`quantity<=0` 等于删除 |
+| DELETE | /cart/items/{id} | 删除一行 |
+| DELETE | /cart | 清空购物车 |
+| POST | /cart/checkout?buyerId= | 购物车结算（幂等），一件商品一条订单；body `{itemIds:[...]}` 只结算勾选条目（不传=整车），成功后只删已结算的行 |
+
+### 下单幂等怎么做的
+
+没有引入 Redis，只用 MySQL 就能保证「同一个请求只成一单」：
+
+1. `t_order.request_no` 建唯一索引，一个幂等键只可能落一张订单；
+2. 下单先查 `request_no`，命中就把原订单直接返回（返回体里 `replayed=true`），不再扣库存；
+3. 没命中才插订单；并发两个相同请求同时插，撞唯一索引的一方捕获 `DuplicateKeyException` 后回查并复用原订单；
+4. 扣库存用 `UPDATE t_product SET stock=stock-? WHERE id=? AND stock>=?`，扣不动就抛异常回滚整笔事务，不会超卖。
+
+幂等键来源：请求头 `X-Request-Id` 优先，其次 body 里的 `requestNo`（最长 64 位）；
+两个都不传时，服务端按「买家 + 商品 + 数量 + 30 秒窗口」自动生成（`auto-<md5>`），前端连点也只会成一单。
+购物车结算是批量，键按「批次键#商品id」拆，重复提交整批都会命中原订单。
+
+> 老环境升级：执行 `sql/upgrade_market_cart.sql`（加 `t_order.request_no` 唯一索引 + `t_cart` 表）；
+> 全新安装直接用最新 `sql/smart_agri.sql` 即可。
 
 ## 九、数据模型
 
@@ -271,7 +294,7 @@ E:\jdk11\bin\java.exe -jar agri-data\target\agri-data-1.0.0.jar
 | agri_device | t_device | 设备（温湿度/土壤/光照/CO2/pH/灌溉/风机） |
 | agri_data | t_sensor_data | 采集数据，按 (farm_id, metric, collect_time) 建索引，含近 7 天 504 条演示数据 |
 | agri_alert | t_alert_rule、t_alert_record | 阈值规则、告警记录 |
-| agri_market | t_product、t_order | 农产品、订单 |
+| agri_market | t_product、t_order、t_cart | 农产品、订单（含幂等键）、购物车 |
 
 ## 十、已验证链路
 

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import PageHead from '../components/PageHead.vue';
 import StatCard from '../components/StatCard.vue';
 import Icon from '../components/Icon.vue';
@@ -10,13 +11,16 @@ import { trackTask } from '../composables/useTasks';
 import { fmtDate, fmtNum } from '../utils/format';
 
 const { toast } = useToast();
+const router = useRouter();
 
 const products = ref([]);
 const orders = ref([]);
+const cart = ref({ items: [], totalQuantity: 0, totalAmount: 0 });
 const summary = ref({});
 const loading = ref(true);
 const qty = reactive({});
 const orderingId = ref(null);
+const addingId = ref(null);
 let orderSeq = 0;
 
 const buyerId = computed(() => auth.user?.id);
@@ -27,6 +31,32 @@ const totalSales = computed(() => Number(summary.value.salesAmount || 0));
 const orderCount = computed(() => Number(summary.value.orderCount || 0));
 const avgOrder = computed(() => (orderCount.value ? totalSales.value / orderCount.value : 0));
 const lowStock = computed(() => products.value.filter((p) => Number(p.stock) <= 20).length);
+const cartCount = computed(() => Number(cart.value.totalQuantity || 0));
+
+/** 购物车单独加载：agri-market 未升级到购物车版本时不影响商品浏览 */
+async function loadCart() {
+  try {
+    cart.value = await api.listCart(buyerId.value);
+  } catch (e) {
+    cart.value = { items: [], totalQuantity: 0, totalAmount: 0 };
+  }
+}
+
+/** 加入购物车：与购物车页共用同一套接口，数量按卡片当前的购买数量 */
+async function addCart(p) {
+  if (addingId.value) return;
+  if (Number(p.stock) <= 0) return toast('该商品暂时缺货', 'warn');
+  const quantity = Math.max(1, Math.min(Number(p.stock || 1), Number(qty[p.id]) || 1));
+  addingId.value = p.id;
+  try {
+    cart.value = await api.addToCart(p.id, quantity, buyerId.value);
+    toast(`已加入购物车：${p.name} × ${quantity}`, 'success');
+  } catch (e) {
+    toast('加入购物车失败：' + e.message, 'error');
+  } finally {
+    addingId.value = null;
+  }
+}
 
 async function loadAll(showLoading = true) {
   if (showLoading) loading.value = true;
@@ -124,7 +154,10 @@ function coverTone(p, i) {
   return `tone-${h % 4}`;
 }
 
-onMounted(() => loadAll());
+onMounted(() => {
+  loadAll();
+  loadCart();
+});
 </script>
 
 <template>
@@ -138,7 +171,8 @@ onMounted(() => loadAll());
     >
       <template #meta>
         <span class="meta-chip"><i class="live-dot"></i>{{ products.length }} 款农场直供在售</span>
-        <span class="meta-chip"><Icon name="box" :size="13" />我的订单 {{ orders.length }} 单</span>
+        <router-link class="meta-chip" to="/cart"><Icon name="market" :size="13" />购物车 {{ cartCount }} 件</router-link>
+        <router-link class="meta-chip" to="/orders"><Icon name="box" :size="13" />我的订单 {{ orders.length }} 单</router-link>
         <span class="meta-chip"><Icon name="money" :size="13" />累计销售 ¥{{ fmtNum(totalSales, 2) }}</span>
       </template>
       <template #actions>
@@ -199,9 +233,19 @@ onMounted(() => loadAll());
                   <Icon name="plus" :size="13" />
                 </button>
               </div>
-              <button type="button" class="btn primary sm buy-btn" :disabled="orderingId === p.id || Number(p.stock) <= 0" @click="buy(p)">
-                <Icon name="market" :size="14" /> {{ orderingId === p.id ? '下单中…' : '立即下单' }}
-              </button>
+              <div class="pb-actions">
+                <button type="button" class="btn primary sm buy-btn" :disabled="orderingId === p.id || Number(p.stock) <= 0" @click="buy(p)">
+                  <Icon name="market" :size="14" /> {{ orderingId === p.id ? '下单中…' : '立即下单' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn ghost sm cart-btn"
+                  :disabled="addingId === p.id || Number(p.stock) <= 0"
+                  @click="addCart(p)"
+                >
+                  <Icon name="plus" :size="13" /> {{ addingId === p.id ? '加入中…' : '加入购物车' }}
+                </button>
+              </div>
             </div>
           </div>
         </article>
@@ -219,6 +263,10 @@ onMounted(() => loadAll());
               <p>新订单会以弹簧入场追加到列表顶部。</p>
             </div>
             <span class="panel-chip">{{ orders.length }} 单</span>
+          </div>
+          <div class="panel-more">
+            <router-link class="link-btn" to="/orders">我的订单</router-link>
+            <router-link class="link-btn" to="/cart">去购物车结算</router-link>
           </div>
           <div class="order-list">
             <article
