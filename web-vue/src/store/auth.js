@@ -14,14 +14,18 @@ const saved = load();
 
 export const auth = reactive({
   token: saved?.token || null,
+  refreshToken: saved?.refreshToken || null,
   user: saved?.user || null
 });
 
 watch(
-  () => [auth.token, auth.user],
+  () => [auth.token, auth.refreshToken, auth.user],
   () => {
     if (auth.token) {
-      localStorage.setItem(KEY, JSON.stringify({ token: auth.token, user: auth.user }));
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ token: auth.token, refreshToken: auth.refreshToken, user: auth.user })
+      );
     } else {
       localStorage.removeItem(KEY);
     }
@@ -29,12 +33,14 @@ watch(
   { deep: true }
 );
 
-export function setAuth(token, user) {
+export function setAuth(token, user, refreshToken = null) {
   auth.token = token;
+  auth.refreshToken = refreshToken;
   auth.user = user;
 }
 
 export function clearAuth() {
   auth.token = null;
+  auth.refreshToken = null;
   auth.user = null;
 }

@@ -1,0 +1,162 @@
+/**
+ * 统一交互规范数据源（与 docs/interaction-system-spec.md 保持一致）
+ * 页面「系统管理 / 交互中枢」直接消费本数据，展示十二项动效的场景、触发、参数、时序与降级方案。
+ */
+export const MOTION_SPECS = [
+  {
+    id: '01',
+    key: 'liquid-glass',
+    name: 'Liquid Glass 液态玻璃',
+    en: 'Liquid Glass',
+    summary: '悬浮面板、筛选浮层、详情弹窗与地块气泡的流体边缘 + 动态毛玻璃基底。',
+    scenes: ['全局悬浮面板', '筛选浮层', '详情弹窗', 'GIS 地块气泡'],
+    trigger: '悬停、指针移动、拖拽、页面滚动能量变化',
+    params: ['位移场 scale 1.8 → 15.3', '基准模糊 14–28px + 形变/滚动叠加 8–15px', '底色透明度 0.38–0.90'],
+    timing: ['悬停弹簧 240/30/1.0', '形变跟随 1 帧内响应', '离开后 180–320ms 收敛'],
+    fallback: '关闭动效 / prefers-reduced-motion：形变归零，保留静态磨砂与描边',
+    component: 'LiquidGlass.vue / .lg-base / .lg-edge / .lg-specular'
+  },
+  {
+    id: '02',
+    key: 'spring',
+    name: 'Spring 弹簧物理',
+    en: 'Spring Physics',
+    summary: '所有位移、缩放、旋转由质量-阻尼-刚度方程积分，支持三套预设与自定义参数。',
+    scenes: ['卡片弹出', '表单展开', '侧边栏推拉', '列表新增', '模态框入场退场'],
+    trigger: '挂载进入视口、悬停、打开 / 关闭、列表 key 新增、选中切换',
+    params: ['Snappy 560 / 40 / 0.9（ζ≈0.89）', 'Smooth 240 / 30 / 1.0（ζ≈0.97）', 'Bouncy 320 / 17 / 1.0（ζ≈0.47）'],
+    timing: ['固定步长 1/180s 子步积分', '收敛阈值 0.0012 / 0.015', '中断时继承当前速度'],
+    fallback: '关闭动效直接落位；降低强度时抬高阻尼比至 ≥1.0，消除过冲',
+    component: 'motion/spring.js / motion/manager.js / v-spring-reveal / v-spring-hover'
+  },
+  {
+    id: '03',
+    key: 'rubber',
+    name: 'Rubber-band 橡皮筋回弹',
+    en: 'Rubber-band Overscroll',
+    summary: '滚动容器、地图画布、分页轨道与抽屉越界时产生阻尼拉伸，松手弹簧归位。',
+    scenes: ['横向指标条 / 筛选条', '纵向滚动容器', 'GIS 地图拖拽', '分页拖拽', '侧边抽屉'],
+    trigger: '滚动 / 拖拽到达边界并继续向外，松手或停止滚动 110ms',
+    params: ['拉伸 = min(46, √越界量 × 4.4)', '地图越界最大 34，分页最大 48', '归位弹簧 Snappy / Bouncy'],
+    timing: ['越界即时响应', '松手后 120–420ms 回到边界内', '不阻断正常方向滚动'],
+    fallback: '关闭动效时保留原生滚动，不产生越界位移',
+    component: 'RubberScroll.vue / Pager.vue / GisMap.vue'
+  },
+  {
+    id: '04',
+    key: 'morph',
+    name: '同源连续卡片缩放转场',
+    en: 'Same-source Morph',
+    summary: '来源卡片矩形 → 目标详情容器的共享锚点形变，跨微服务页面跳转保持视觉连续。',
+    scenes: ['总览地块行 → 资源台账', '资源台账 → 适宜性评估', '适宜性评估 → 资源基线', '地图气泡 → 详情'],
+    trigger: '卡片 / 行 / 按钮点击下钻并携带 morph key',
+    params: ['圆角 18 → 24px', '尺寸 / 位置由弹簧进度 0→1 插值', '浮层 z-index 450，生命期 ≤ 1.1s'],
+    timing: ['0ms 记录来源矩形并路由', '目标挂载后 2 帧内取落点', '弹簧结束 90ms 后目标内容淡入 220ms'],
+    fallback: '关闭动效或无来源 / 目标元素：退化为普通路由跳转与 220ms 淡入',
+    component: 'MorphOverlay.vue / motion/morph.js / v-morph-target'
+  },
+  {
+    id: '05',
+    key: 'icon',
+    name: 'SF Symbol 图标微动画',
+    en: 'Symbol Micro-motion',
+    summary: '呼吸、脉冲、摇摆、平滑替换四种图标状态动画，低频率、低振幅、单次触发。',
+    scenes: ['设备状态指示', '告警级别标签', '功能按钮', '导航激活态', '主题切换'],
+    trigger: '状态变更、hover、名称替换、加载完成；常驻界面不循环播放',
+    params: ['呼吸 1.035× / 0.95s', '脉冲 1.12× / 0.82s', '摇摆 ±6° / 0.72s', '替换 320–340ms 交叉淡入'],
+    timing: ['单次播放 ≤ 1.05s', '同帧最多 1 个图标播放', '替换旧层 360ms 后卸载'],
+    fallback: '关闭动效仅做图标瞬时替换，不发生缩放与旋转',
+    component: 'Icon.vue（anim: breathe / pulse / wobble / replace）'
+  },
+  {
+    id: '06',
+    key: 'parallax',
+    name: 'Parallax 视差分层深度',
+    en: 'Parallax Depth',
+    summary: 'GIS 看板五层结构各自独立视差系数，鼠标移动与滚动产生错位，建立空间纵深。',
+    scenes: ['GIS 地图看板', '总览页环境光斑', '悬浮控件'],
+    trigger: '指针移动、页面滚动',
+    params: ['地形层 5 / 3.5', '地块层 11 / 7', '标注层 17 / 11', '悬浮控件 -9 / -6'],
+    timing: ['指针移动同帧响应', '随动效强度线性缩放', '关闭视差开关立即归零'],
+    fallback: '动效关闭 / 降低强度 / 关闭视差开关：所有层系数归零',
+    component: 'GisMap.vue / .ambient-bg / --pnx / --pny'
+  },
+  {
+    id: '07',
+    key: 'island',
+    name: '灵动岛胶囊 Morph',
+    en: 'Dynamic Island Morph',
+    summary: '导航栏任务锚点拓扑形变为进度面板，完成后收缩回胶囊，统一所有异步反馈。',
+    scenes: ['适宜性评估计算', '全域数据同步', '报表导出', '规则巡检', '轻提示通知'],
+    trigger: '任务创建、轻提示 notify、点击胶囊展开 / 收起、外部点击收起',
+    params: ['胶囊 236×38 → 面板 432×max 468', '圆角 19 → 22px', '展开 Smooth / 收起 Bouncy'],
+    timing: ['展开 0–420ms', '内容在进度 0.42 后接管交互', '完成后 2.1s 自动收缩（手动展开则保持）'],
+    fallback: '关闭动效直接切换显示；通知改为静态胶囊文本，自动消失时间不变',
+    component: 'TaskIsland.vue / composables/useTasks.js / useToast.js'
+  },
+  {
+    id: '08',
+    key: 'dismiss',
+    name: 'Interactive Dismiss 手势退场',
+    en: 'Interactive Dismiss',
+    summary: '抽屉、侧边面板、详情浮窗支持拖拽关闭，进度实时驱动位移、缩放、透明与模糊。',
+    scenes: ['告警详情抽屉', '设备详情抽屉', '新增地块弹窗', '执行批次弹窗'],
+    trigger: '鼠标或触屏按住非交互区域拖动；松手距离 >28% 或速度 >0.55px/ms',
+    params: ['右侧抽屉横向位移', '弹窗纵向位移 + 缩放至 0.955', '模糊 0–5px、透明 1→0.55'],
+    timing: ['拖动实时 1:1 跟手', '未达阈值 Bouncy 回位', '关闭 Smooth / Snappy 完成'],
+    fallback: '关闭动效保留关闭按钮、ESC 与遮罩点击；拖动直接切换状态',
+    component: 'DismissPanel.vue / LiquidGlass.vue'
+  },
+  {
+    id: '09',
+    key: 'blur',
+    name: 'Material 动态毛玻璃',
+    en: 'Scroll-linked Frosted Glass',
+    summary: '导航栏、表头与悬浮卡片随滚动距离动态增厚磨砂、提高底色不透明度。',
+    scenes: ['顶栏导航', '筛选条', '固定悬浮卡片', '表格容器'],
+    trigger: '页面滚动，0–180px 映射为 0→1 进度',
+    params: ['顶栏模糊 10 → 22px', '底色透明度 0.42 → 0.82', '边框不透明度 0.22 → 0.77'],
+    timing: ['随滚动同帧更新 CSS 变量', '不额外触发重排'],
+    fallback: '关闭动效时固定为中等磨砂强度，保持内容可读',
+    component: 'AppHeader.vue / main.css（--scroll-progress 驱动）'
+  },
+  {
+    id: '10',
+    key: 'anchor',
+    name: '锚点跟随流体位移',
+    en: 'Fluid Anchor Follow',
+    summary: '地块选中、指标切换、评估记录切换时，高亮锚点以弹簧跟随，不闪烁硬跳。',
+    scenes: ['地图选中环 + 地块气泡', '环境指标分段控件', '适宜性记录切换', '详情卡片'],
+    trigger: '选中项变化、数据刷新、筛选条件变化',
+    params: ['地图锚点 Smooth 弹簧 XY 双轴', '分段控件滑块 Snappy', '气泡与高亮环共享同一坐标源'],
+    timing: ['切换立即启动', '旧目标速度被继承', '120–300ms 内贴合新锚点'],
+    fallback: '关闭动效锚点直接更新到新位置',
+    component: 'GisMap.vue / SegmentedControl.vue'
+  },
+  {
+    id: '11',
+    key: 'particle',
+    name: '粒子式状态弥散反馈',
+    en: 'Particle Diffuse',
+    summary: '提交保存、同步、评估完成或报错时触发的轻量粒子，仅作瞬时反馈、不遮挡数据。',
+    scenes: ['保存 / 同步成功', '评估计算完成', '任务失败 / 告警', '下单成功'],
+    trigger: '任务完成、notify 成功 / 告警 / 错误、表单创建成功',
+    params: ['成功 18 粒柔绿', '告警 14 粒橙红', '扩散 26–72px，粒径 2.4–6px'],
+    timing: ['总时长 560–900ms', '延迟 ≤ 70ms', '1250ms 后自动清理 DOM'],
+    fallback: '关闭动效或 prefers-reduced-motion：不生成任何粒子',
+    component: 'ParticleLayer.vue / motion/particles.js'
+  },
+  {
+    id: '12',
+    key: 'progress',
+    name: '分段变量色彩进度',
+    en: 'Segmented Variable Progress',
+    summary: '长任务、适宜性得分环、风险等级指示器的分段进度随阶段与数值连续插值变色。',
+    scenes: ['灵动岛任务进度条', '适宜性得分环', '七维度得分条', '环境指标区间', '风险预警'],
+    trigger: '任务创建 / 推进 / 完成 / 失败，得分或阈值变化',
+    params: ['空闲 #93a198→#b5c0b9', '运行 #84ad96→#2d8362', '预警 #d6a15f→#c8654d', '完成 #62ad8b→#246f54', '错误 #d99261→#c25245'],
+    timing: ['数值变化 Snappy 弹簧 0→100', '颜色按分段位置线性插值', '阶段切换立即重算渐变色'],
+    fallback: '关闭动效直接显示目标数值，颜色阶段语义保留',
+    component: 'VariableProgress.vue / ScoreRing.vue'
+  }
+];

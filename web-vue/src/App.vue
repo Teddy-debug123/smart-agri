@@ -1,50 +1,51 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import AppHeader from './components/AppHeader.vue';
-import SideNav from './components/SideNav.vue';
-import { auth, clearAuth } from './store/auth';
-import { useToast } from './composables/useToast';
+/**
+ * 应用外壳
+ * - 着陆页（meta.layout = 'bare'）：不渲染主控台导航与环境底色，独占滚动翻页叙事
+ * - 主控台：oryzo 悬浮导航 + 页面弹簧转场，仅保留控件级局部动画
+ */
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import TopNav from './components/TopNav.vue';
+import AuthPanel from './components/AuthPanel.vue';
+import ParticleLayer from './components/ParticleLayer.vue';
+import MorphOverlay from './components/MorphOverlay.vue';
+import { auth } from './store/auth';
 
-const router = useRouter();
 const route = useRoute();
-const { state: toastState, toast } = useToast();
-
-const user = ref(auth.user);
-const isLoginPage = computed(() => route.path === '/login');
-
-function doLogout() {
-  clearAuth();
-  user.value = null;
-  toast('已退出登录');
-  router.replace('/login');
-}
-
-watch(
-  () => auth.user,
-  (u) => (user.value = u)
-);
+const bare = computed(() => route.meta?.layout === 'bare');
 </script>
 
 <template>
-  <!-- 登录页：整屏单页，不显示侧栏和顶栏 -->
-  <router-view v-if="isLoginPage" />
+  <!-- 独立着陆页：完全隔离的裸布局 -->
+  <div v-if="bare" class="bare-shell">
+    <router-view v-slot="{ Component, route: r }">
+      <component :is="Component" :key="r.path" />
+    </router-view>
+  </div>
 
   <div v-else class="app-shell">
-    <SideNav />
+    <div class="ambient-bg" aria-hidden="true">
+      <i class="orb orb-a"></i>
+      <i class="orb orb-b"></i>
+      <i class="grid-glow"></i>
+    </div>
+
+    <TopNav />
 
     <div class="app-main">
-      <AppHeader :user="user" @logout="doLogout" />
-
       <main>
-        <router-view v-slot="{ Component }">
-          <transition name="page" mode="out-in">
-            <component :is="Component" :user="user" />
+        <router-view v-slot="{ Component, route: r }">
+          <transition name="page-spring" mode="out-in">
+            <component :is="Component" :key="r.path" :user="auth.user" />
           </transition>
         </router-view>
       </main>
     </div>
   </div>
 
-  <div class="toast" :class="{ show: toastState.visible }">{{ toastState.message }}</div>
+  <!-- 全局登录 / 注册 / 找回密码 / 微信扫码浮层 -->
+  <AuthPanel />
+  <ParticleLayer />
+  <MorphOverlay />
 </template>

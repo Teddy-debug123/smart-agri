@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 远程调用数据服务，获取地块各指标最新值
  */
-@FeignClient(name = "agri-data")
+@FeignClient(name = "agri-resource")
 public interface DataClient {
 
     @GetMapping("/data/latest")

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://smart-agri/contracts/api-response.schema.json",
+  "title": "ApiResponse",
+  "type": "object",
+  "required": ["code", "msg", "timestamp"],
+  "properties": {
+    "code": { "type": "integer", "description": "200 成功；4xxxx 业务/校验错误；42900 限流；5xxxx 系统错误" },
+    "msg": { "type": "string" },
+    "data": {},
+    "traceId": { "type": ["string", "null"] },
+    "timestamp": { "type": "integer" }
+  }
+}

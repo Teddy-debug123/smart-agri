@@ -100,4 +100,68 @@ public class DeviceController {
         map.put("offline", list.size() - online);
         return R.ok(map);
     }
+
+    /**
+     * 调控预案下发：按设备类型批量执行开关动作（供 agri-env-forecast 自动调度）
+     */
+    @PostMapping("/dispatch")
+    @SuppressWarnings("unchecked")
+    public R<Map<String, Object>> dispatch(@RequestBody Map<String, Object> body) {
+        Long farmId = body.get("farmId") == null ? null : Long.valueOf(String.valueOf(body.get("farmId")));
+        Object rawActions = body.get("actions");
+        if (farmId == null || !(rawActions instanceof List)) {
+            throw new BizException("下发参数缺少地块或动作列表");
+        }
+        List<Device> devices = deviceMapper.selectList(new LambdaQueryWrapper<Device>()
+                .eq(Device::getFarmId, farmId));
+        List<Map<String, Object>> executed = new java.util.ArrayList<>();
+        for (Object item : (List<Object>) rawActions) {
+            if (!(item instanceof Map)) {
+                continue;
+            }
+            Map<String, Object> action = (Map<String, Object>) item;
+            String deviceType = String.valueOf(action.get("deviceType"));
+            boolean on = !"OFF".equalsIgnoreCase(String.valueOf(action.get("action")));
+            String keyword = matchKeyword(deviceType);
+            for (Device device : devices) {
+                if (device.getType() != null && device.getType().toUpperCase().contains(keyword)) {
+                    device.setStatus(on ? 1 : 0);
+                    device.setLastHeartbeat(LocalDateTime.now());
+                    deviceMapper.updateById(device);
+                    Map<String, Object> row = new HashMap<>();
+                    row.put("deviceNo", device.getDeviceNo());
+                    row.put("type", device.getType());
+                    row.put("status", device.getStatus());
+                    row.put("window", action.get("window"));
+                    executed.add(row);
+                }
+            }
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("farmId", farmId);
+        result.put("affected", executed.size());
+        result.put("devices", executed);
+        result.put("note", body.get("note"));
+        return R.ok(result);
+    }
+
+    private String matchKeyword(String deviceType) {
+        if (deviceType == null) {
+            return "";
+        }
+        String type = deviceType.toUpperCase();
+        if (type.contains("FAN") || type.contains("VENT")) {
+            return "FAN";
+        }
+        if (type.contains("IRRIG")) {
+            return "IRRIG";
+        }
+        if (type.contains("SHADE") || type.contains("CURTAIN")) {
+            return "SHADE";
+        }
+        if (type.contains("LIGHT")) {
+            return "LIGHT";
+        }
+        return type;
+    }
 }

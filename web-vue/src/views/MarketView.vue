@@ -1,124 +1,273 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import PageHead from '../components/PageHead.vue';
 import StatCard from '../components/StatCard.vue';
 import Icon from '../components/Icon.vue';
 import * as api from '../api';
 import { auth } from '../store/auth';
 import { useToast } from '../composables/useToast';
+import { trackTask } from '../composables/useTasks';
+import { fmtDate, fmtNum } from '../utils/format';
 
 const { toast } = useToast();
+
 const products = ref([]);
 const orders = ref([]);
 const summary = ref({});
-const qty = reactive({}); // { productId: 数量 }
-const statusText = ['待付款', '已付款', '已发货', '已完成'];
+const loading = ref(true);
+const qty = reactive({});
+const orderingId = ref(null);
+let orderSeq = 0;
 
-async function loadProducts() {
+const buyerId = computed(() => auth.user?.id);
+const orderStatusText = { 0: '待处理', 1: '已完成', 2: '已取消' };
+const orderStatusTone = { 0: 'warn', 1: 'ok', 2: 'muted' };
+
+const totalSales = computed(() => Number(summary.value.salesAmount || 0));
+const orderCount = computed(() => Number(summary.value.orderCount || 0));
+const avgOrder = computed(() => (orderCount.value ? totalSales.value / orderCount.value : 0));
+const lowStock = computed(() => products.value.filter((p) => Number(p.stock) <= 20).length);
+
+async function loadAll(showLoading = true) {
+  if (showLoading) loading.value = true;
   try {
-    products.value = await api.listProducts();
-    products.value.forEach((p) => {
-      if (!qty[p.id]) qty[p.id] = 1;
+    const [p, o, s] = await Promise.all([
+      api.listProducts(),
+      api.listOrders(buyerId.value),
+      api.marketSummary()
+    ]);
+    products.value = (p || []).filter((x) => x.status !== 0);
+    orders.value = o || [];
+    summary.value = s || {};
+    products.value.forEach((item) => {
+      if (qty[item.id] === undefined) qty[item.id] = 1;
     });
   } catch (e) {
-    toast('商品加载失败：' + e.message);
+    toast('商城数据加载失败：' + e.message, 'error');
+  } finally {
+    if (showLoading) loading.value = false;
   }
 }
 
-async function loadOrders() {
-  try {
-    orders.value = await api.listOrders(auth.user?.id);
-  } catch (e) {
-    toast('订单加载失败：' + e.message);
-  }
+function refresh() {
+  trackTask(
+    {
+      title: '同步商城商品与订单',
+      subtitle: 'agri-market · 库存 / 订单 / 经营概览',
+      service: 'agri-market',
+      kind: 'sync',
+      route: '/market',
+      completeMessage: '商城数据已同步'
+    },
+    async ({ update }) => {
+      update(38);
+      await loadAll(false);
+      update(90);
+    }
+  )
+    .then(() => toast('商城数据已同步', 'success'))
+    .catch((e) => toast('同步失败：' + e.message, 'error'));
 }
 
-async function loadSummary() {
-  try {
-    summary.value = await api.marketSummary();
-  } catch (e) {
-    console.warn(e);
-  }
+function stepQty(p, delta) {
+  const next = Math.max(1, Math.min(Number(p.stock || 1), (Number(qty[p.id]) || 1) + delta));
+  qty[p.id] = next;
+}
+
+function setQty(p, e) {
+  const n = Number(e.target.value);
+  qty[p.id] = Number.isFinite(n) ? Math.max(1, Math.min(Number(p.stock || 1), Math.floor(n))) : 1;
 }
 
 async function buy(p) {
+  if (orderingId.value) return;
+  const quantity = Math.max(1, Math.min(Number(p.stock || 1), Number(qty[p.id]) || 1));
+  if (Number(p.stock) <= 0) return toast('该商品暂时缺货', 'warn');
+  orderingId.value = p.id;
+  orderSeq++;
   try {
-    const order = await api.createOrder(p.id, Number(qty[p.id] || 1));
-    toast(`下单成功：${order.productName} × ${order.quantity}，合计 ¥${Number(order.amount).toFixed(2)}`);
-    await Promise.all([loadProducts(), loadOrders(), loadSummary()]);
+    const order = await trackTask(
+      {
+        title: `提交订单 · ${p.name} × ${quantity}`,
+        subtitle: `agri-market · 单价 ¥${fmtNum(p.price, 2)}`,
+        service: 'agri-market',
+        kind: 'market',
+        route: '/market',
+        steps: ['agri-market · 校验库存与价格', 'agri-market · 生成订单并扣减库存', '本地 · 刷新订单与经营数据'],
+        completeMessage: `订单 ${order?.orderNo || ''} 创建成功`
+      },
+      async ({ update }) => {
+        update(30);
+        const res = await api.createOrder(p.id, quantity);
+        update(72);
+        await loadAll(false);
+        update(92);
+        qty[p.id] = 1;
+        return res;
+      }
+    );
+    toast(`下单成功：${p.name} × ${quantity}，订单号 ${order?.orderNo || '—'}`, 'success');
   } catch (e) {
-    toast('下单失败：' + e.message);
+    toast('下单失败：' + e.message, 'error');
+  } finally {
+    orderingId.value = null;
   }
 }
 
-onMounted(async () => {
-  await Promise.all([loadProducts(), loadOrders(), loadSummary()]);
-});
+function coverChar(p) {
+  return (p.name || '农').trim().slice(0, 1);
+}
+function coverTone(p, i) {
+  const s = String(p.name || '') + (p.id || i);
+  let h = 0;
+  for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) % 997;
+  return `tone-${h % 4}`;
+}
+
+onMounted(() => loadAll());
 </script>
 
 <template>
-  <section>
-    <div class="cards">
-      <StatCard label="在售商品" icon="box" :value="summary.productCount ?? '-'" unit="个" />
-      <StatCard label="累计订单" icon="market" tone="blue" :value="summary.orderCount ?? '-'" unit="单" />
-      <StatCard label="累计销售额" icon="money" tone="rose" :value="Number(summary.salesAmount || 0).toFixed(2)" unit="元" />
+  <section class="view market-view">
+    <PageHead
+      eyebrow="FARM-TO-TABLE MARKET · ORDER FLOW"
+      title="农品商城"
+      desc="agri-market 承载农场直供商品与订单流转；下单、库存扣减与经营汇总在灵动岛中形成同源任务，完成后粒子弥散并刷新经营看板。"
+      service="agri-market"
+      icon="market"
+    >
+      <template #meta>
+        <span class="meta-chip"><i class="live-dot"></i>{{ products.length }} 款农场直供在售</span>
+        <span class="meta-chip"><Icon name="box" :size="13" />我的订单 {{ orders.length }} 单</span>
+        <span class="meta-chip"><Icon name="money" :size="13" />累计销售 ¥{{ fmtNum(totalSales, 2) }}</span>
+      </template>
+      <template #actions>
+        <button type="button" class="btn ghost" @click="refresh"><Icon name="refresh" :size="15" />同步商城数据</button>
+      </template>
+    </PageHead>
+
+    <div class="cards cards-4">
+      <StatCard label="在售商品" icon="box" :value="products.length" unit="款" :sub="`${lowStock} 款库存低于 20 件`" :delay="0" />
+      <StatCard label="累计订单" icon="market" tone="blue" :value="orderCount" unit="单" :sub="`当前账号订单 ${orders.length} 单`" :delay="50" />
+      <StatCard label="累计销售额" icon="money" tone="rose" :value="fmtNum(totalSales, 2)" unit="元" :sub="`热销 TOP：${summary.hotProducts?.[0]?.name || '—'}`" :delay="100" />
+      <StatCard label="平均客单价" icon="gauge" tone="amber" :value="fmtNum(avgOrder, 2)" unit="元" :sub="`累计销售 ${orderCount} 单测算`" :delay="150" />
     </div>
 
-    <div class="panel">
-      <h3>在售农产品</h3>
-      <div class="prod">
-        <div class="item" v-for="p in products" :key="p.id">
-          <div class="visual">
-            <span>{{ p.unit ? '按' + p.unit + '计价' : '当季现货' }}</span>
-            <span class="glyph"><Icon name="leaf" :size="30" /></span>
+    <div class="market-grid">
+      <div class="product-grid" :class="{ 'is-loading': loading }">
+        <article
+          v-for="(p, i) in products"
+          :key="p.id"
+          class="product-card"
+          v-spring-reveal="{ delay: i * 45, y: 16, scale: 0.98 }"
+          v-spring-hover="{ y: -4, scale: 1.012 }"
+        >
+          <div class="pc-cover" :class="coverTone(p, i)">
+            <span class="pc-cover-pattern" aria-hidden="true"></span>
+            <span class="pc-cover-char">{{ coverChar(p) }}</span>
+            <span class="pc-cover-tag"><Icon name="leaf" :size="12" /> 农场直供</span>
+            <span class="pc-cover-stock" :class="{ low: Number(p.stock) <= 20 }">库存 {{ p.stock }} {{ p.unit }}</span>
           </div>
-          <div class="body">
-            <div class="name">{{ p.name }}</div>
-            <div class="price">¥{{ Number(p.price).toFixed(2) }}<small> / {{ p.unit }}</small></div>
-            <div class="desc">{{ p.description || '' }}<br />库存：{{ p.stock }}</div>
-            <div class="row">
-              <input type="number" min="1" v-model="qty[p.id]" />
-              <button @click="buy(p)">下单</button>
+          <div class="product-body">
+            <div class="pb-head">
+              <h4>{{ p.name }}</h4>
+              <span class="pb-id">#{{ p.id }}</span>
+            </div>
+            <p class="pb-desc">{{ p.description || '来自数字农业基地的当季直供农品。' }}</p>
+            <div class="pb-meta">
+              <span><Icon name="layers" :size="12" />地块 #{{ p.farmId }}</span>
+              <span><Icon name="history" :size="12" />批次 #{{ p.batchId ?? '—' }}</span>
+            </div>
+            <div class="pb-buy">
+              <div class="pb-price">
+                <small>¥</small><b>{{ fmtNum(p.price, 2) }}</b><em>/ {{ p.unit }}</em>
+              </div>
+              <div class="qty-ctrl" role="group" aria-label="购买数量">
+                <button type="button" class="qty-btn" :disabled="(qty[p.id] || 1) <= 1" aria-label="减少数量" @click="stepQty(p, -1)">
+                  <Icon name="minus" :size="13" />
+                </button>
+                <input
+                  class="qty-input"
+                  type="number"
+                  min="1"
+                  :max="p.stock"
+                  :value="qty[p.id] || 1"
+                  aria-label="购买数量"
+                  @change="setQty(p, $event)"
+                />
+                <button type="button" class="qty-btn" :disabled="(qty[p.id] || 1) >= Number(p.stock)" aria-label="增加数量" @click="stepQty(p, 1)">
+                  <Icon name="plus" :size="13" />
+                </button>
+              </div>
+              <button type="button" class="btn primary sm buy-btn" :disabled="orderingId === p.id || Number(p.stock) <= 0" @click="buy(p)">
+                <Icon name="market" :size="14" /> {{ orderingId === p.id ? '下单中…' : '立即下单' }}
+              </button>
+            </div>
+          </div>
+        </article>
+        <div v-if="!products.length && !loading" class="empty-state span-all">
+          <Icon name="market" :size="26" />
+          <p>暂无可售农品</p>
+        </div>
+      </div>
+
+      <aside class="orders-wrap">
+        <div class="panel orders-panel" v-spring-reveal="{ delay: 120, y: 16 }">
+          <div class="panel-head">
+            <div>
+              <h3>我的订单</h3>
+              <p>新订单会以弹簧入场追加到列表顶部。</p>
+            </div>
+            <span class="panel-chip">{{ orders.length }} 单</span>
+          </div>
+          <div class="order-list">
+            <article
+              v-for="(o, i) in orders"
+              :key="o.id"
+              class="order-card"
+              v-spring-reveal="{ delay: Math.min(i, 5) * 38, y: 12, scale: 0.985 }"
+            >
+              <div class="oc-head">
+                <span class="oc-no">{{ o.orderNo }}</span>
+                <span class="oc-status" :class="`is-${orderStatusTone[o.status] || 'muted'}`"><i></i>{{ orderStatusText[o.status] || '处理中' }}</span>
+              </div>
+              <div class="oc-body">
+                <span class="oc-char">{{ (o.productName || '农').slice(0, 1) }}</span>
+                <div class="oc-info">
+                  <b>{{ o.productName }}</b>
+                  <small>{{ o.quantity }} 件 · {{ fmtDate(o.createTime) }}</small>
+                </div>
+                <span class="oc-amount">¥{{ fmtNum(o.amount, 2) }}</span>
+              </div>
+            </article>
+            <div v-if="!orders.length" class="empty-state small">
+              <Icon name="box" :size="22" />
+              <p>还没有订单，挑一件当季农品试试。</p>
             </div>
           </div>
         </div>
-        <div class="empty" v-if="!products.length">暂无商品</div>
-      </div>
-    </div>
 
-    <div class="panel">
-      <h3>我的订单</h3>
-      <table>
-        <thead>
-          <tr><th>订单号</th><th>商品</th><th>数量</th><th>金额</th><th>状态</th><th>时间</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="o in orders" :key="o.id">
-            <td>{{ o.orderNo }}</td>
-            <td>{{ o.productName }}</td>
-            <td class="num">{{ o.quantity }}</td>
-            <td class="num">¥{{ Number(o.amount).toFixed(2) }}</td>
-            <td>{{ statusText[o.status] || o.status }}</td>
-            <td>{{ o.createTime }}</td>
-          </tr>
-          <tr v-if="!orders.length"><td colspan="6" class="empty">暂无订单</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="panel" v-if="summary.hotProducts?.length">
-      <h3>热销商品</h3>
-      <table>
-        <thead>
-          <tr><th>商品</th><th>销量</th><th>销售额</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="h in summary.hotProducts" :key="h.name">
-            <td>{{ h.name }}</td>
-            <td class="num">{{ h.quantity }}</td>
-            <td class="num">¥{{ Number(h.amount).toFixed(2) }}</td>
-          </tr>
-        </tbody>
-      </table>
+        <div class="panel hot-panel" v-spring-reveal="{ delay: 160, y: 16 }">
+          <div class="panel-head">
+            <div>
+              <h3>热销农品 TOP</h3>
+              <p>按成交额排序的当季单品。</p>
+            </div>
+          </div>
+          <ol class="hot-list">
+            <li v-for="(h, i) in summary.hotProducts || []" :key="h.name">
+              <span class="hot-rank">{{ String(i + 1).padStart(2, '0') }}</span>
+              <div class="hot-info">
+                <b>{{ h.name }}</b>
+                <small>成交 {{ h.quantity }} 件</small>
+              </div>
+              <span class="hot-amount">¥{{ fmtNum(h.amount, 2) }}</span>
+              <span class="hot-bar" aria-hidden="true"><i :style="{ width: `${Math.max(12, (Number(h.amount) / Number(summary.hotProducts?.[0]?.amount || 1)) * 100)}%` }"></i></span>
+            </li>
+            <li v-if="!(summary.hotProducts || []).length" class="empty-inline">暂无成交数据</li>
+          </ol>
+        </div>
+      </aside>
     </div>
   </section>
 </template>

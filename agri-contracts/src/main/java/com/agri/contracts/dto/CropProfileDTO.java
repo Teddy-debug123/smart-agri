@@ -1,0 +1,56 @@
+package com.agri.contracts.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+/**
+ * 作物适宜性参数配置 DTO（领域知识库）
+ */
+@Data
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class CropProfileDTO {
+
+    private Long id;
+    private String cropCode;
+    private String cropName;
+    private String category;
+    private BigDecimal tempOptMin;
+    private BigDecimal tempOptMax;
+    private BigDecimal tempAbsMin;
+    private BigDecimal tempAbsMax;
+    private BigDecimal humidityOptMin;
+    private BigDecimal humidityOptMax;
+    private BigDecimal humidityAbsMin;
+    private BigDecimal humidityAbsMax;
+    private BigDecimal soilMoistureOptMin;
+    private BigDecimal soilMoistureOptMax;
+    private BigDecimal soilMoistureAbsMin;
+    private BigDecimal soilMoistureAbsMax;
+    private BigDecimal lightOptMin;
+    private BigDecimal lightOptMax;
+    private BigDecimal lightAbsMin;
+    private BigDecimal lightAbsMax;
+    private BigDecimal phOptMin;
+    private BigDecimal phOptMax;
+    private BigDecimal phAbsMin;
+    private BigDecimal phAbsMax;
+    private BigDecimal co2OptMin;
+    private BigDecimal co2OptMax;
+    private BigDecimal co2AbsMin;
+    private BigDecimal co2AbsMax;
+    private BigDecimal omOptMin;
+    private BigDecimal omOptMax;
+    private BigDecimal omAbsMin;
+    private BigDecimal omAbsMax;
+    private BigDecimal weightTemp;
+    private BigDecimal weightHumidity;
+    private BigDecimal weightSoilMoisture;
+    private BigDecimal weightLight;
+    private BigDecimal weightPh;
+    private BigDecimal weightCo2;
+    private BigDecimal weightOm;
+    private String description;
+    private Integer enabled;
+}

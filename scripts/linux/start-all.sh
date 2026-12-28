@@ -26,7 +26,7 @@ start_one() {
   echo "启动 $name (PID $!) -> 注册 $SERVICE_IP，Nacos $NACOS_ADDR"
 }
 
-for s in agri-gateway agri-user agri-farm agri-device agri-data agri-alert agri-market; do
+for s in agri-gateway agri-user agri-farm agri-device agri-resource agri-alert agri-market agri-suitability; do
   start_one "$s"
   sleep 2
 done
@@ -34,13 +34,13 @@ done
 echo "等待启动（最多 180 秒）..."
 for i in $(seq 1 36); do
   up=0
-  for p in 8080 8081 8082 8083 8084 8085 8086; do
+  for p in 8080 8081 8082 8083 8084 8085 8086 8087; do
     ss -lnt 2>/dev/null | grep -q ":$p " && up=$((up+1))
   done
-  if [ "$up" -eq 7 ]; then break; fi
+  if [ "$up" -eq 8 ]; then break; fi
   sleep 5
 done
 
-for p in 8080 8081 8082 8083 8084 8085 8086; do
+for p in 8080 8081 8082 8083 8084 8085 8086 8087; do
   if ss -lnt 2>/dev/null | grep -q ":$p "; then echo "端口 $p UP"; else echo "端口 $p DOWN"; fi
 done

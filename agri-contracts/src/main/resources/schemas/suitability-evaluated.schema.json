@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://smart-agri/contracts/suitability-evaluated.schema.json",
+  "title": "SuitabilityEvaluatedPayload",
+  "type": "object",
+  "required": ["parcelId", "assessmentId", "assessmentNo", "cropName", "totalScore", "grade", "evaluatedAt"],
+  "properties": {
+    "parcelId": { "type": "integer" },
+    "assessmentId": { "type": "integer" },
+    "assessmentNo": { "type": "string" },
+    "cropName": { "type": "string" },
+    "totalScore": { "type": "number", "minimum": 0, "maximum": 100 },
+    "grade": { "type": "string", "enum": ["EXCELLENT", "GOOD", "FAIR", "POOR"] },
+    "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "riskCount": { "type": "integer", "minimum": 0 },
+    "recommendedCrop": { "type": "string" },
+    "zoneType": { "type": "string", "enum": ["OPTIMAL", "SUITABLE", "MARGINAL", "UNSUITABLE"] },
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "assessmentVersion": { "type": "integer" }
+  }
+}

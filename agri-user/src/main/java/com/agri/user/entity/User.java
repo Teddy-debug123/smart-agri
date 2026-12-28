@@ -21,17 +21,29 @@ public class User {
     @JsonIgnore
     private String password;
 
+    /** 昵称（三方登录自动填充，缺省取 realName） */
+    private String nickname;
+
+    /** 头像地址（三方授权回填） */
+    private String avatar;
+
     /** 真实姓名 */
     private String realName;
 
     private String phone;
 
-    /** 1-农户 2-管理员 */
+    /** 1-农户 2-管理员；未登录游客不落库 */
     private Integer role;
+
+    /** 1-正常 0-禁用 */
+    private Integer status;
 
     /** 所属农场名称 */
     private String farmName;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createTime;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime updateTime;
 }

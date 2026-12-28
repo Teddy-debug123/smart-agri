@@ -1,21 +1,27 @@
 # 智慧农业系统 - 一键启动（Windows PowerShell）
-# 前置：JDK11、MySQL 已启动、Nacos 已启动（http://127.0.0.1:8848/nacos，nacos/nacos）
+# 前置：JDK11/17、MySQL、Nacos（127.0.0.1:8848）、RabbitMQ（127.0.0.1:5672 guest/guest）已启动
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $java = "E:\jdk11\bin\java.exe"
+if (-not (Test-Path $java)) { $java = "C:\jdk17\jdk-17.0.21+9\bin\java.exe" }
 if (-not (Test-Path $java)) { $java = "java" }
+# JDK17 下 MyBatis-Plus 解析 Lambda 需要放开 java.lang.invoke 反射访问
+$jvmOpts = @("--add-opens=java.base/java.lang.invoke=ALL-UNNAMED")
 $logDir = Join-Path $root "logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
 $services = @(
-    @{ name = "agri-gateway"; port = 8080 },
-    @{ name = "agri-user";   port = 8081 },
-    @{ name = "agri-farm";   port = 8082 },
-    @{ name = "agri-device"; port = 8083 },
-    @{ name = "agri-data";   port = 8084 },
-    @{ name = "agri-alert";  port = 8085 },
-    @{ name = "agri-market"; port = 8086 }
+    @{ name = "agri-gateway";     port = 8080 },
+    @{ name = "agri-user";        port = 8081 },
+    @{ name = "agri-farm";        port = 8082 },
+    @{ name = "agri-device";      port = 8083 },
+    @{ name = "agri-resource";    port = 8084 },
+    @{ name = "agri-alert";       port = 8085 },
+    @{ name = "agri-market";      port = 8086 },
+    @{ name = "agri-suitability"; port = 8087 },
+    @{ name = "agri-stress";      port = 8088 },
+    @{ name = "agri-env-forecast"; port = 8089 }
 )
 
 # 1. 检查 Nacos
@@ -35,7 +41,7 @@ foreach ($s in $services) {
         exit 1
     }
     $log = Join-Path $logDir "$($s.name).log"
-    Start-Process -FilePath $java -ArgumentList "-jar", "`"$jar`"" -RedirectStandardOutput $log -RedirectStandardError "$log.err" -WindowStyle Hidden
+    Start-Process -FilePath $java -ArgumentList ($jvmOpts + @("-jar", "`"$jar`"")) -RedirectStandardOutput $log -RedirectStandardError "$log.err" -WindowStyle Hidden
     Write-Host "启动 $($s.name) -> 端口 $($s.port)，日志 $log"
     Start-Sleep -Seconds 2
 }

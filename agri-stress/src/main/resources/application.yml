@@ -1,0 +1,184 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: agri-stress
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/agri_stress?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 10
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    sentinel:
+      eager: true
+      transport:
+        port: 8721
+      filter:
+        enabled: false
+  sleuth:
+    sampler:
+      probability: 1.0
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+feign:
+  sentinel:
+    enabled: true
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 8000
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+agri:
+  stress:
+    # 诊断窗口：默认回溯时长（小时）与事件合并窗口
+    realtime-lookback-hours: 6
+    retro-max-hours: 168
+    mq-debounce-seconds: 60
+    # 脏数据甄别：单点跳变比例上限、最少有效样本数
+    dirty-max-jump-ratio: 0.6
+    dirty-min-valid-samples: 3
+    # 自动巡检：默认每 5 分钟对最新采集时刻做一次实时诊断
+    auto-scan-enabled: true
+    auto-scan-cron: "0 */5 * * * ?"
+    # 降级：依赖不可用时回退传统阈值告警模式
+    degrade-to-threshold: true
+    sentinel:
+      flow-qps: 30
+    # 作物耐受参数 / 生育期阈值（可由 Nacos 同 key 覆盖，无需改代码）
+    tolerance-profiles:
+      - crop: 番茄
+        stage: DEFAULT
+        heat-high: 32
+        heat-warn-minutes: 45
+        heat-severe-minutes: 120
+        drought-low: 40
+        drought-warn-minutes: 60
+        drought-severe-minutes: 180
+        high-light: 60000
+        high-light-warn-minutes: 60
+        high-light-severe-minutes: 180
+        low-light: 8000
+        low-light-warn-minutes: 120
+        low-light-severe-minutes: 300
+        humid-high: 88
+        humid-warn-minutes: 45
+        humid-severe-minutes: 90
+      - crop: 番茄
+        stage: 结果期
+        heat-high: 30
+        heat-warn-minutes: 30
+        heat-severe-minutes: 90
+        drought-low: 45
+        drought-warn-minutes: 45
+        drought-severe-minutes: 150
+        high-light: 55000
+        high-light-warn-minutes: 45
+        high-light-severe-minutes: 150
+        low-light: 10000
+        low-light-warn-minutes: 90
+        low-light-severe-minutes: 240
+        humid-high: 85
+        humid-warn-minutes: 30
+        humid-severe-minutes: 75
+      - crop: 黄瓜
+        stage: DEFAULT
+        heat-high: 33
+        heat-warn-minutes: 60
+        heat-severe-minutes: 150
+        drought-low: 42
+        drought-warn-minutes: 60
+        drought-severe-minutes: 180
+        high-light: 65000
+        high-light-warn-minutes: 60
+        high-light-severe-minutes: 180
+        low-light: 7000
+        low-light-warn-minutes: 120
+        low-light-severe-minutes: 300
+        humid-high: 90
+        humid-warn-minutes: 45
+        humid-severe-minutes: 90
+      - crop: 生菜
+        stage: DEFAULT
+        heat-high: 28
+        heat-warn-minutes: 30
+        heat-severe-minutes: 90
+        drought-low: 45
+        drought-warn-minutes: 45
+        drought-severe-minutes: 150
+        high-light: 45000
+        high-light-warn-minutes: 45
+        high-light-severe-minutes: 120
+        low-light: 9000
+        low-light-warn-minutes: 90
+        low-light-severe-minutes: 240
+        humid-high: 85
+        humid-warn-minutes: 30
+        humid-severe-minutes: 75
+      - crop: 苹果
+        stage: DEFAULT
+        heat-high: 35
+        heat-warn-minutes: 90
+        heat-severe-minutes: 240
+        drought-low: 35
+        drought-warn-minutes: 120
+        drought-severe-minutes: 360
+        high-light: 90000
+        high-light-warn-minutes: 120
+        high-light-severe-minutes: 300
+        low-light: 6000
+        low-light-warn-minutes: 180
+        low-light-severe-minutes: 420
+        humid-high: 92
+        humid-warn-minutes: 60
+        humid-severe-minutes: 150
+
+logging:
+  level:
+    com.agri: info

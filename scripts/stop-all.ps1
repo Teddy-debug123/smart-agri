@@ -1,4 +1,4 @@
-# 停止智慧农业系统的 6 个业务服务（不影响 Nacos 与 MySQL）
+# 停止智慧农业系统的全部业务服务（含 agri-resource / agri-suitability，不影响 Nacos、MySQL 与 RabbitMQ）
 Get-CimInstance Win32_Process -Filter "Name='java.exe'" |
     Where-Object { $_.CommandLine -like "*smart-agri*" } |
     ForEach-Object {

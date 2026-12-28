@@ -1,7 +1,8 @@
 # 智慧农业系统（smart-agri）
 
-基于 Spring Cloud 微服务架构的智慧农业管理系统，共 **6 个业务微服务 + 1 个网关**（agri-gateway，统一入口 8080）。
-覆盖农户与地块管理、种植批次、物联网设备接入、环境数据采集与统计、阈值告警、农产品销售全链路。
+基于 Spring Cloud 微服务架构的智慧农业管理系统，共 **7 个业务微服务 + 1 个网关**（agri-gateway，统一入口 8080）。
+覆盖农户与地块管理、种植批次、物联网设备接入、农业资源台账与环境指标、适宜性评估与种植辅助决策、阈值告警、农产品销售全链路。
+农业数字底座（DDD 重构：`agri-resource` + `agri-suitability`）设计文档见 [docs/agri-digital-foundation-design.md](docs/agri-digital-foundation-design.md)。
 
 ## 〇、快速开始（组员克隆后）
 
@@ -72,13 +73,14 @@ cd smart-agri
 
 | 服务 | 端口 | 数据库 | 职责 | 下游调用 |
 | --- | --- | --- | --- | --- |
-| agri-gateway | 8080 | — | 统一入口、路由转发、跨域、CORS 头去重 | 按 lb 转发 6 个服务 |
+| agri-gateway | 8080 | — | 统一入口、路由转发、跨域、CORS 头去重 | 按 lb 转发 7 个业务服务 |
 | agri-user | 8081 | agri_user | 农户/管理员登录、注册、JWT 签发、用户信息 | — |
 | agri-farm | 8082 | agri_farm | 地块/大棚、作物、种植批次 | — |
 | agri-device | 8083 | agri_device | 设备注册、状态、心跳、在线统计 | — |
-| agri-data | 8084 | agri_data | 传感器数据上报、最新值、日均曲线、指标统计 | agri-device（校验设备 + 心跳） |
-| agri-alert | 8085 | agri_alert | 阈值规则、告警记录、规则巡检、处理闭环 | agri-data（最新值）、agri-device（设备信息） |
+| agri-resource | 8084 | agri_resource | 农业资源主服务：地块台账、土壤/气象/环境指标、校验统计、快照归档审计、领域事件 | agri-device（校验设备 + 心跳，可降级）、MQ |
+| agri-alert | 8085 | agri_alert | 阈值规则、告警记录、规则巡检、处理闭环 | agri-resource（/data/latest 兼容）、agri-device（设备信息） |
 | agri-market | 8086 | agri_market | 农产品上架、下单扣库存、订单、销售统计 | agri-farm（地块/批次）、agri-user（买家） |
+| agri-suitability | 8087 | agri_suitability | 农业适宜性评估：作物评分、种植区划、风险预警，事件驱动自动重算并回写绑定 | agri-resource（基线/绑定）、MQ |
 
 ## 四、网关路由规则
 
@@ -87,9 +89,10 @@ cd smart-agri
 | `/users/**` | agri-user |
 | `/farms/**`、`/batches/**` | agri-farm |
 | `/devices/**` | agri-device |
-| `/data/**` | agri-data |
+| `/data/**`、`/api/v1/parcels/**`、`/api/v1/soil-profiles/**`、`/api/v1/weather-observations/**`、`/api/v1/env-metrics/**`、`/api/v1/metric-definitions/**` | agri-resource |
 | `/alerts/**` | agri-alert |
 | `/products/**`、`/orders/**`、`/market/**` | agri-market |
+| `/api/v1/suitability/**` | agri-suitability |
 
 网关不改写路径（无需 StripPrefix），因此**同一套接口既可通过 `http://127.0.0.1:8080` 访问，也可直连对应服务端口**，便于排查问题。
 
@@ -103,27 +106,34 @@ smart-agri
 ├── agri-user                   用户服务 8081
 ├── agri-farm                   农场服务 8082
 ├── agri-device                 设备服务 8083
-├── agri-data                   数据服务 8084
+├── agri-contracts              统一契约模块（DTO/事件/错误码/分页/Proto/JSON Schema）
+├── agri-resource               农业资源主服务 8084（原 agri-data 重构）
 ├── agri-alert                  告警服务 8085
 ├── agri-market                 商城服务 8086
+├── agri-suitability            农业适宜性评估服务 8087
 ├── sql/smart_agri.sql          建库建表 + 演示数据（含 504 条采集数据）
+├── sql/agri_resource_suitability.sql  农业数字底座两库建表 + 基线迁移脚本
+├── docs/agri-digital-foundation-design.md  领域模型/依赖图/事件流/表设计/接口清单
 ├── web-vue/                    Vue3 前端工程（视图/组件/接口分层，Vite 开发）
 │   ├── src/                    页面与组件源码
 │   ├── dist/                   打包产物（9090 静态托管用）
 │   └── screenshots/            界面截图
-├── scripts/start-all.ps1       一键启动 7 个服务（含网关）
-├── scripts/stop-all.ps1        一键停止 7 个服务
+├── scripts/start-all.ps1       一键启动 8 个服务（含网关）
+├── scripts/stop-all.ps1        一键停止 8 个服务
 ├── scripts/start-web.ps1       启动控制台静态页（web-vue/dist → :9090）
 └── logs/                       运行日志
 ```
 
 ## 六、启动步骤
 
-1. **MySQL**（服务名 MySQL，root/123456）已启动，首次执行建库脚本：
+1. **MySQL**（服务名 MySQL，root/123456）已启动，首次依次执行基础建库脚本与农业数字底座脚本（后者保留原 `agri_data` 基线并迁移到 `agri_resource`）：
 
 ```powershell
 & "D:\MySQL\mysql-8.0.28-winx64\bin\mysql.exe" -uroot -p123456 --default-character-set=utf8mb4 -e "source D:/SpringCloud/smart-agri/sql/smart_agri.sql"
+& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p123456 --default-character-set=utf8mb4 -e "source D:/桌面/CODE/smart-agri/smart-agri/sql/agri_resource_suitability.sql"
 ```
+
+> 农业数字底座依赖 **RabbitMQ**（127.0.0.1:5672，guest/guest），Windows 可执行 `D:\rabbitmq\rabbitmq_server-3.12.14\sbin\rabbitmq-service.bat install` 后 `net start RabbitMQ`。
 
 2. **Nacos**（首次或重启后）：
 
@@ -141,7 +151,7 @@ mvn -DskipTests clean package
 
 > 打包前请先停止正在运行的服务，否则 Windows 会锁住 jar 导致 repackage 失败。
 
-4. **启动网关 + 6 个业务服务**（脚本按 8080→8086 顺序拉起）：
+4. **启动网关 + 7 个业务服务**（脚本按 8080→8087 顺序拉起，含 agri-resource/agri-suitability）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\start-all.ps1

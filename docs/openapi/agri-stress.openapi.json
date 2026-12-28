@@ -1,0 +1,190 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "agri-stress 作物环境胁迫诊断微服务 API",
+    "version": "1.0.0",
+    "description": "生理累积胁迫模型、五类胁迫识别、根因溯源、分级农事处方、脏数据甄别；实时流式诊断 + 自定义区间回溯复盘；依赖不可用时回退传统阈值告警。"
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8080", "description": "统一网关" },
+    { "url": "http://127.0.0.1:8088", "description": "服务直连" }
+  ],
+  "tags": [{ "name": "胁迫诊断" }, { "name": "预胁迫推演" }],
+  "paths": {
+    "/api/v1/stress/diagnoses": {
+      "post": {
+        "tags": ["胁迫诊断"],
+        "summary": "触发胁迫诊断（实时 REALTIME / 自定义区间回溯 RETRO）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DiagnoseRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "诊断结论",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseDiagnosis" }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "分页查询诊断记录（不含 PREDICT 预演）",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 10 } },
+          { "name": "parcelId", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "stressLevel", "in": "query", "schema": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] } }
+        ],
+        "responses": { "200": { "description": "分页结果" } }
+      }
+    },
+    "/api/v1/stress/diagnoses/{id}": {
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "诊断详情（含单类事件与处方）",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "诊断详情" } }
+      }
+    },
+    "/api/v1/stress/parcels/{parcelId}/latest": {
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "地块最新实时诊断",
+        "parameters": [{ "name": "parcelId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "最新结论，可能为空" } }
+      }
+    },
+    "/api/v1/stress/parcels/{parcelId}/timeline": {
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "时序画布数据（多通道曲线 + 胁迫色带 + 生效阈值）",
+        "parameters": [
+          { "name": "parcelId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "hours", "in": "query", "schema": { "type": "integer", "default": 24, "maximum": 168 } }
+        ],
+        "responses": { "200": { "description": "画布数据" } }
+      }
+    },
+    "/api/v1/stress/parcels/{parcelId}/prescriptions": {
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "地块农事处方列表",
+        "parameters": [{ "name": "parcelId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "处方列表" } }
+      }
+    },
+    "/api/v1/stress/prescriptions/{id}/dispatch": {
+      "post": {
+        "tags": ["胁迫诊断"],
+        "summary": "处方下发至 agri-user 生成农事任务",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "userId", "in": "query", "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": { "200": { "description": "{success, status, message}" } }
+      }
+    },
+    "/api/v1/stress/predictions": {
+      "post": {
+        "tags": ["预胁迫推演"],
+        "summary": "消费未来环境序列做预胁迫推演（供 agri-env-forecast 调用）",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PredictRequest" } } }
+        },
+        "responses": { "200": { "description": "预胁迫等级与窗口" } }
+      }
+    },
+    "/api/v1/stress/tolerances": {
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "查询生效的作物耐受参数（Nacos 托管）",
+        "responses": { "200": { "description": "参数快照" } }
+      }
+    },
+    "/api/v1/stress/stats/overview": {
+      "get": {
+        "tags": ["胁迫诊断"],
+        "summary": "诊断统计概览",
+        "responses": { "200": { "description": "等级分布 / 类型分布 / 平均累积指数 / 待下发处方" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DiagnoseRequest": {
+        "type": "object",
+        "required": ["parcelId"],
+        "properties": {
+          "parcelId": { "type": "integer", "format": "int64" },
+          "cropName": { "type": "string" },
+          "growthStage": { "type": "string" },
+          "mode": { "type": "string", "enum": ["REALTIME", "RETRO"], "default": "REALTIME" },
+          "windowStart": { "type": "string", "example": "2026-12-24 08:00:00" },
+          "windowEnd": { "type": "string", "example": "2026-12-25 09:00:00" },
+          "force": { "type": "boolean", "description": "忽略同窗口去重，强制重算" }
+        }
+      },
+      "PredictRequest": {
+        "type": "object",
+        "required": ["parcelId", "points"],
+        "properties": {
+          "parcelId": { "type": "integer", "format": "int64" },
+          "cropName": { "type": "string" },
+          "growthStage": { "type": "string" },
+          "scenario": { "type": "string" },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "metricCode": { "type": "string", "enum": ["TEMP", "HUMIDITY", "SOIL_MOISTURE", "LIGHT"] },
+                "time": { "type": "string", "format": "date-time" },
+                "value": { "type": "number" }
+              }
+            }
+          }
+        }
+      },
+      "Diagnosis": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "diagnosisNo": { "type": "string" },
+          "parcelId": { "type": "integer", "format": "int64" },
+          "cropName": { "type": "string" },
+          "growthStage": { "type": "string" },
+          "mode": { "type": "string" },
+          "stressLevel": { "type": "string", "enum": ["NONE", "LOW", "MEDIUM", "HIGH"] },
+          "dominantType": { "type": "string", "enum": ["HEAT", "DROUGHT", "HIGH_LIGHT", "LOW_LIGHT", "HUMID_STUFFY"] },
+          "accumulatedMinutes": { "type": "integer" },
+          "accumulateIndex": { "type": "number" },
+          "instantExceeded": { "type": "boolean" },
+          "rootCause": { "type": "string", "enum": ["NATURAL_WEATHER", "DEVICE_INACTIVE", "MIXED", "UNKNOWN"] },
+          "dataQuality": { "type": "string", "enum": ["OK", "DRIFT_FILTERED", "DEGRADED", "NO_DATA"] },
+          "summary": { "type": "string" },
+          "events": { "type": "array", "items": { "type": "object" } },
+          "prescriptions": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "ApiResponseDiagnosis": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "integer" },
+          "msg": { "type": "string" },
+          "traceId": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/Diagnosis" },
+          "timestamp": { "type": "integer", "format": "int64" }
+        }
+      }
+    }
+  }
+}

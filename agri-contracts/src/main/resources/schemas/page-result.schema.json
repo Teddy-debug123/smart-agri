@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://smart-agri/contracts/page-result.schema.json",
+  "title": "PageResult",
+  "type": "object",
+  "required": ["records", "total", "page", "size", "pages"],
+  "properties": {
+    "records": { "type": "array" },
+    "total": { "type": "integer" },
+    "page": { "type": "integer", "minimum": 1 },
+    "size": { "type": "integer", "maximum": 200 },
+    "pages": { "type": "integer" },
+    "sort": { "type": ["string", "null"], "description": "形如 create_time desc" }
+  }
+}

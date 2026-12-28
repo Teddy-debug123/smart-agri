@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://smart-agri/contracts/parcel-updated.schema.json",
+  "title": "ParcelUpdatedPayload",
+  "type": "object",
+  "required": ["parcelId", "changeType", "version"],
+  "properties": {
+    "parcelId": { "type": "integer" },
+    "parcelNo": { "type": "string" },
+    "changeType": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE", "SOIL_UPDATE", "WEATHER_UPDATE"] },
+    "version": { "type": "integer" },
+    "name": { "type": "string" },
+    "area": { "type": "number" },
+    "cropType": { "type": "string" },
+    "farmType": { "type": "integer" },
+    "soilType": { "type": "string" },
+    "snapshotId": { "type": ["integer", "null"] },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

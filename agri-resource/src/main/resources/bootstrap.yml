@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: agri-resource
+  cloud:
+    nacos:
+      config:
+        server-addr: 127.0.0.1:8848
+        group: DEFAULT_GROUP
+        file-extension: yaml
+        refresh-enabled: true
+        # 本地无 Nacos 配置时允许使用 application.yml 默认值启动
+        fail-fast: false

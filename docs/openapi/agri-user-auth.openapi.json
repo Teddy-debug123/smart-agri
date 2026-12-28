@@ -1,0 +1,186 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "agri-user 账号体系与 OAuth2.0 授权 API",
+    "version": "2.0.0",
+    "description": "智慧农业用户微服务：账号密码注册/登录/找回密码、JWT 签发与刷新、单点退出、QQ/微信开放平台授权登录、三方账号绑定解绑、角色权限。统一经 agri-gateway:8080 转发，返回 R{code,msg,data}。"
+  },
+  "servers": [{ "url": "http://127.0.0.1:8080", "description": "统一网关" }],
+  "tags": [
+    { "name": "Auth", "description": "账号密码与令牌" },
+    { "name": "OAuth", "description": "QQ/微信授权与绑定" },
+    { "name": "FarmTask", "description": "农事任务" }
+  ],
+  "paths": {
+    "/users/register": {
+      "post": {
+        "tags": ["Auth"], "summary": "账号注册（成功即签发令牌）",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } } },
+        "responses": { "200": { "description": "TokenPair + UserProfile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResult" } } } } }
+      }
+    },
+    "/users/login": {
+      "post": {
+        "tags": ["Auth"], "summary": "账号密码登录（支持手机号）",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": { "200": { "description": "TokenPair + UserProfile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResult" } } } } }
+      }
+    },
+    "/users/refresh": {
+      "post": {
+        "tags": ["Auth"], "summary": "刷新令牌（轮换 refreshToken，旧会话立即作废）",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "refreshToken": { "type": "string" } }, "required": ["refreshToken"] } } } },
+        "responses": { "200": { "description": "新的 TokenPair", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenPair" } } } } }
+      }
+    },
+    "/users/logout": {
+      "post": {
+        "tags": ["Auth"], "summary": "单点退出：撤销当前会话并广播 user.logout",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "X-Refresh-Token", "in": "header", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "{success:true}" } }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": ["Auth"], "summary": "当前用户资料（含三方绑定状态）",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "UserProfile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserProfile" } } } } }
+      }
+    },
+    "/users/password": {
+      "put": {
+        "tags": ["Auth"], "summary": "修改密码",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "oldPassword": { "type": "string" }, "newPassword": { "type": "string" } }, "required": ["oldPassword", "newPassword"] } } } },
+        "responses": { "200": { "description": "{success:true}" } }
+      }
+    },
+    "/users/password/reset-code": {
+      "post": {
+        "tags": ["Auth"], "summary": "找回密码：发送验证码（演示环境回显 demoCode）",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "username": { "type": "string" } }, "required": ["username"] } } } },
+        "responses": { "200": { "description": "{sent:true,demoCode?:string}" } }
+      }
+    },
+    "/users/password/reset": {
+      "post": {
+        "tags": ["Auth"], "summary": "凭验证码重置密码",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "username": { "type": "string" }, "code": { "type": "string" }, "newPassword": { "type": "string" } }, "required": ["username", "code", "newPassword"] } } } },
+        "responses": { "200": { "description": "{success:true}" } }
+      }
+    },
+    "/users/oauth/providers": {
+      "get": {
+        "tags": ["OAuth"], "summary": "第三方渠道配置状态（LIVE / SIMULATED）",
+        "responses": { "200": { "description": "{QQ:{configured,simulated},WECHAT:{...},mode}" } }
+      }
+    },
+    "/users/oauth/{provider}/authorize": {
+      "get": {
+        "tags": ["OAuth"], "summary": "生成授权地址与一次性 state（bind=true 时绑定当前账号）",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "provider", "in": "path", "required": true, "schema": { "type": "string", "enum": ["QQ", "WECHAT"] } },
+          { "name": "bind", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": { "200": { "description": "{provider,state,simulated,authorizeUrl?}" } }
+      }
+    },
+    "/users/oauth/{provider}/callback": {
+      "get": {
+        "tags": ["OAuth"], "summary": "浏览器重定向回调（返回 postMessage 页面，防重放 state 一次性消费）",
+        "parameters": [
+          { "name": "provider", "in": "path", "required": true, "schema": { "type": "string", "enum": ["QQ", "WECHAT"] } },
+          { "name": "code", "in": "query", "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "text/html，向 opener/parent postMessage {type:'agri-oauth',ok,result}" } }
+      },
+      "post": {
+        "tags": ["OAuth"], "summary": "前端直接交换授权码：已绑定则登录，未绑定自动注册；bind 流程写入绑定",
+        "parameters": [{ "name": "provider", "in": "path", "required": true, "schema": { "type": "string", "enum": ["QQ", "WECHAT"] } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "code": { "type": "string" }, "state": { "type": "string" } }, "required": ["state"] } } } },
+        "responses": { "200": { "description": "登录返回 TokenPair+UserProfile；绑定返回 {bound,user}" } }
+      }
+    },
+    "/users/oauth/bindings": {
+      "get": {
+        "tags": ["OAuth"], "summary": "当前账号三方绑定列表",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "[{provider,bound,nickname,bindTime}]" } }
+      }
+    },
+    "/users/oauth/{provider}": {
+      "delete": {
+        "tags": ["OAuth"], "summary": "解绑第三方账号",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "provider", "in": "path", "required": true, "schema": { "type": "string", "enum": ["QQ", "WECHAT"] } }],
+        "responses": { "200": { "description": "{success:true,bindings}" } }
+      }
+    },
+    "/users/tasks": {
+      "get": {
+        "tags": ["FarmTask"], "summary": "我的农事任务（agri-stress 处方 / agri-env-forecast 预案下发）",
+        "parameters": [
+          { "name": "userId", "in": "query", "schema": { "type": "integer" } },
+          { "name": "status", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "FarmTask 列表" } }
+      },
+      "post": {
+        "tags": ["FarmTask"], "summary": "创建农事任务（内部服务调用）",
+        "responses": { "200": { "description": "FarmTask" } }
+      }
+    },
+    "/users/tasks/{id}/finish": {
+      "post": {
+        "tags": ["FarmTask"], "summary": "完成农事任务",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "FarmTask" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object", "required": ["username", "password"],
+        "properties": { "username": { "type": "string" }, "password": { "type": "string" } }
+      },
+      "RegisterRequest": {
+        "type": "object", "required": ["username", "password"],
+        "properties": {
+          "username": { "type": "string", "minLength": 4, "maxLength": 32 },
+          "password": { "type": "string", "minLength": 6 },
+          "nickname": { "type": "string" }, "phone": { "type": "string" },
+          "realName": { "type": "string" }, "farmName": { "type": "string" }
+        }
+      },
+      "TokenPair": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "description": "访问令牌，默认 120 分钟" },
+          "refreshToken": { "type": "string", "description": "刷新令牌，默认 7 天，落库轮换" },
+          "tokenType": { "type": "string", "example": "Bearer" },
+          "expiresIn": { "type": "integer", "example": 7200 }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" }, "username": { "type": "string" },
+          "displayName": { "type": "string" }, "avatar": { "type": "string" },
+          "phone": { "type": "string" }, "farmName": { "type": "string" },
+          "role": { "type": "integer", "description": "1-农户 2-管理员；游客不落库" },
+          "roleLabel": { "type": "string" },
+          "bound": { "type": "object", "properties": { "QQ": { "type": "boolean" }, "WECHAT": { "type": "boolean" } } },
+          "bindings": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "LoginResult": {
+        "allOf": [{ "$ref": "#/components/schemas/TokenPair" }, { "type": "object", "properties": { "user": { "$ref": "#/components/schemas/UserProfile" } } }]
+      }
+    }
+  }
+}

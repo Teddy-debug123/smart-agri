@@ -7,7 +7,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 192.168.228.128:8848
+        server-addr: 127.0.0.1:8848
     gateway:
       # 不做按服务名的默认路径代理，只用下面显式声明的路由
       discovery:
@@ -39,10 +39,23 @@ spring:
           uri: lb://agri-device
           predicates:
             - Path=/devices/**
-        - id: agri-data
-          uri: lb://agri-data
+        - id: agri-resource
+          uri: lb://agri-resource
           predicates:
-            - Path=/data/**
+            # 兼容原 /data/** 契约 + 资源主服务 RESTful 接口（/api/v1/internal/** 不对外暴露）
+            - Path=/data/**,/api/v1/parcels/**,/api/v1/soil-profiles/**,/api/v1/weather-observations/**,/api/v1/env-metrics/**,/api/v1/metric-definitions/**
+        - id: agri-suitability
+          uri: lb://agri-suitability
+          predicates:
+            - Path=/api/v1/suitability/**
+        - id: agri-stress
+          uri: lb://agri-stress
+          predicates:
+            - Path=/api/v1/stress/**
+        - id: agri-env-forecast
+          uri: lb://agri-env-forecast
+          predicates:
+            - Path=/api/v1/forecast/**
         - id: agri-alert
           uri: lb://agri-alert
           predicates:

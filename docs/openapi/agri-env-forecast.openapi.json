@@ -1,0 +1,178 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "agri-env-forecast 温室环境推演与调控预案微服务 API",
+    "version": "1.0.0",
+    "description": "6/12/24h 逐点环境推演、预胁迫窗口、三套调控预案、异步任务持久化；与 agri-stress 双向协同，气象源中断时降级为本地趋势外推。"
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8080", "description": "统一网关" },
+    { "url": "http://127.0.0.1:8089", "description": "服务直连" }
+  ],
+  "tags": [{ "name": "环境推演" }],
+  "paths": {
+    "/api/v1/forecast/tasks": {
+      "post": {
+        "tags": ["环境推演"],
+        "summary": "创建推演任务（异步排队执行）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["parcelId"],
+                "properties": {
+                  "parcelId": { "type": "integer", "format": "int64" },
+                  "horizonHours": { "type": "integer", "enum": [6, 12, 24, 48] },
+                  "scenario": { "type": "string", "default": "NORMAL" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "任务已入队，返回任务ID与状态" } }
+      },
+      "get": {
+        "tags": ["环境推演"],
+        "summary": "分页查询推演任务",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 10 } },
+          { "name": "parcelId", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["QUEUED", "RUNNING", "DONE", "FAILED"] } }
+        ],
+        "responses": { "200": { "description": "分页结果" } }
+      }
+    },
+    "/api/v1/forecast/tasks/{id}": {
+      "get": {
+        "tags": ["环境推演"],
+        "summary": "任务详情（逐点曲线 + 预胁迫窗口 + 预案）",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "任务结果" } }
+      }
+    },
+    "/api/v1/forecast/tasks/{id}/plans": {
+      "get": {
+        "tags": ["环境推演"],
+        "summary": "任务下的三套调控预案",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "预案列表" } }
+      }
+    },
+    "/api/v1/forecast/parcels/{parcelId}/latest": {
+      "get": {
+        "tags": ["环境推演"],
+        "summary": "地块最近一次成功推演",
+        "parameters": [{ "name": "parcelId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "最近推演结果或 null" } }
+      }
+    },
+    "/api/v1/forecast/plans/{id}/preview": {
+      "post": {
+        "tags": ["环境推演"],
+        "summary": "预案预览（不执行）",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "动作明细" } }
+      }
+    },
+    "/api/v1/forecast/plans/{id}/apply": {
+      "post": {
+        "tags": ["环境推演"],
+        "summary": "预案人工确认下发至 agri-device 自动调度",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "operator", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "下发结果（success / 设备执行明细）" } }
+      }
+    },
+    "/api/v1/forecast/stats/overview": {
+      "get": {
+        "tags": ["环境推演"],
+        "summary": "推演任务统计概览",
+        "responses": { "200": { "description": "任务数 / 完成数 / 降级次数" } }
+      }
+    },
+    "/api/v1/forecast/config": {
+      "get": {
+        "tags": ["环境推演"],
+        "summary": "推演模型参数与置信度分段（Nacos 托管）",
+        "responses": { "200": { "description": "参数快照" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ForecastTask": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "taskNo": { "type": "string" },
+          "parcelId": { "type": "integer", "format": "int64" },
+          "horizonHours": { "type": "integer" },
+          "scenario": { "type": "string" },
+          "status": { "type": "string", "enum": ["QUEUED", "RUNNING", "DONE", "FAILED"] },
+          "progress": { "type": "integer" },
+          "confidenceLevel": { "type": "string", "enum": ["HIGH", "MEDIUM", "REFERENCE"] },
+          "degradeMode": { "type": "integer", "description": "1 表示气象源中断，仅本地趋势外推" },
+          "summary": { "type": "object" },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "metricCode": { "type": "string" },
+                "metricName": { "type": "string" },
+                "unit": { "type": "string" },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "time": { "type": "string", "format": "date-time" },
+                      "value": { "type": "number" },
+                      "lowerBound": { "type": "number" },
+                      "upperBound": { "type": "number" },
+                      "confidence": { "type": "string" },
+                      "source": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "prechecks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stressType": { "type": "string" },
+                "stressLevel": { "type": "string" },
+                "probability": { "type": "number" },
+                "start": { "type": "string", "format": "date-time" },
+                "end": { "type": "string", "format": "date-time" }
+              }
+            }
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "planType": { "type": "string", "enum": ["CONSERVATIVE", "ENERGY_SAVING", "CROP_FIRST"] },
+                "title": { "type": "string" },
+                "riskLevel": { "type": "string" },
+                "actions": { "type": "array", "items": { "type": "object" } },
+                "expectedEffect": { "type": "string" },
+                "status": { "type": "string", "enum": ["DRAFT", "PREVIEWED", "APPLIED"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -70,6 +70,23 @@ public class AlertController {
                 .last("limit 100")));
     }
 
+    @PostMapping("/records")
+    public R<AlertRecord> createRecord(@RequestBody AlertRecord record) {
+        if (record.getFarmId() == null || record.getContent() == null) {
+            throw new BizException("地块与告警内容不能为空");
+        }
+        record.setId(null);
+        if (record.getStatus() == null) {
+            record.setStatus(0);
+        }
+        if (record.getLevel() == null) {
+            record.setLevel(2);
+        }
+        record.setCreateTime(LocalDateTime.now());
+        recordMapper.insert(record);
+        return R.ok(record);
+    }
+
     @PostMapping("/records/{id}/handle")
     public R<AlertRecord> handle(@PathVariable("id") Long id,
                                  @RequestParam(value = "handler", required = false) String handler) {

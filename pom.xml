@@ -20,13 +20,17 @@
 
     <modules>
         <module>agri-common</module>
+        <module>agri-contracts</module>
         <module>agri-gateway</module>
         <module>agri-user</module>
         <module>agri-farm</module>
         <module>agri-device</module>
-        <module>agri-data</module>
+        <module>agri-resource</module>
         <module>agri-alert</module>
         <module>agri-market</module>
+        <module>agri-suitability</module>
+        <module>agri-stress</module>
+        <module>agri-env-forecast</module>
     </modules>
 
     <properties>

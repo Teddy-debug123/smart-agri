@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package agri.suitability.v1;
+
+option java_multiple_files = true;
+option java_package = "com.agri.contracts.proto.suitability.v1";
+
+// agri-suitability 对外标准 DTO 契约
+message DimensionScore {
+  string dimension = 1;
+  string label = 2;
+  string indicator_value = 3;
+  string unit = 4;
+  string score = 5;
+  string weight = 6;
+  string weighted_score = 7;
+  string status = 8;
+  string suggestion = 9;
+}
+
+message CropScore {
+  string crop_code = 1;
+  string crop_name = 2;
+  string total_score = 3;
+  string grade = 4;
+  bool recommended = 5;
+}
+
+message RiskWarning {
+  string risk_code = 1;
+  string risk_type = 2;
+  string level = 3;
+  string metric_code = 4;
+  string metric_name = 5;
+  string current_value = 6;
+  string threshold_desc = 7;
+  string message = 8;
+  string suggestion = 9;
+}
+
+message Assessment {
+  int64 id = 1;
+  string assessment_no = 2;
+  int64 parcel_id = 3;
+  string parcel_name = 4;
+  string current_crop = 5;
+  string primary_crop = 6;
+  string total_score = 7;
+  string grade = 8;
+  string risk_level = 9;
+  int32 risk_count = 10;
+  string recommended_crop = 11;
+  string zone_type = 12;
+  repeated DimensionScore dimensions = 13;
+  repeated CropScore ranking = 14;
+  repeated RiskWarning risks = 15;
+  string advice = 16;
+  string resource_data_version = 17;
+  int64 snapshot_id = 18;
+  string trigger_type = 19;
+  string trace_id = 20;
+  string create_time = 21;
+}
+
+message ZoningAdvice {
+  int64 parcel_id = 1;
+  string parcel_name = 2;
+  string current_crop = 3;
+  string recommended_crop = 4;
+  string recommended_score = 5;
+  string zone_type = 6;
+  string advice = 7;
+  repeated CropScore ranking = 8;
+  string resource_data_version = 9;
+  string generated_at = 10;
+}

@@ -1,59 +1,73 @@
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Icon from './Icon.vue';
+import VariableProgress from './VariableProgress.vue';
+import { createManagedSpring } from '../motion/manager';
 
 const props = defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], default: '-' },
   unit: { type: String, default: '' },
   icon: { type: String, default: 'overview' },
-  tone: { type: String, default: 'green' } // green | blue | amber | rose
+  tone: { type: String, default: 'green' }, // green | blue | amber | rose | ink
+  progress: { type: Number, default: null },
+  stage: { type: String, default: 'complete' },
+  sub: { type: String, default: '' },
+  delta: { type: String, default: '' },
+  deltaDir: { type: String, default: 'up' }, // up | down | flat
+  delay: { type: Number, default: 0 },
+  clickable: { type: Boolean, default: false }
 });
 
-// 数字滚动：纯数字才做动画，"-"、"5 / 9" 这类原样显示
 const display = ref(props.value);
-let raf = 0;
+let spring = null;
 
 const isNumeric = (v) => typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
+const decimals = computed(() => (isNumeric(props.value) ? String(props.value).split('.')[1]?.length || 0 : 0));
 
-function stop() {
-  if (raf) cancelAnimationFrame(raf);
-  raf = 0;
-}
-
-function rolling() {
-  stop();
-  const target = props.value;
-  if (!isNumeric(target)) {
-    display.value = target;
+function roll() {
+  if (spring) spring.destroy();
+  if (!isNumeric(props.value)) {
+    display.value = props.value;
     return;
   }
-
-  const to = Number(target);
-  const decimals = String(target).split('.')[1]?.length || 0;
-  const duration = 720;
-  const startedAt = performance.now();
-
-  const step = (now) => {
-    const p = Math.min(1, (now - startedAt) / duration);
-    const eased = 1 - Math.pow(1 - p, 3);
-    display.value = (to * eased).toFixed(decimals);
-    raf = p < 1 ? requestAnimationFrame(step) : 0;
-  };
-
-  display.value = (0).toFixed(decimals);
-  raf = requestAnimationFrame(step);
+  const target = Number(props.value);
+  spring = createManagedSpring({
+    from: 0,
+    to: target,
+    preset: 'snappy',
+    onUpdate: (v) => {
+      display.value = v.toFixed(decimals.value);
+    }
+  });
 }
 
-onMounted(rolling);
-onUnmounted(stop);
-watch(() => props.value, rolling);
+watch(
+  () => props.value,
+  () => roll(),
+  { immediate: true }
+);
+onBeforeUnmount(() => spring && spring.destroy());
 </script>
 
 <template>
-  <div class="card" :class="`tone-${tone}`">
-    <span class="ico"><Icon :name="icon" :size="18" /></span>
+  <div
+    class="card stat-card"
+    :class="[`tone-${tone}`, { 'is-clickable': clickable }]"
+    v-spring-reveal="{ delay, y: 18, scale: 0.985 }"
+    v-spring-hover="{ y: -4, scale: 1.012 }"
+  >
+    <div class="stat-top">
+      <span class="ico"><Icon :name="icon" :size="18" anim="pulse" :active="true" /></span>
+      <span v-if="delta" class="stat-delta" :class="`is-${deltaDir}`">
+        <Icon :name="deltaDir === 'down' ? 'chevron-down' : deltaDir === 'flat' ? 'minus' : 'arrow-up-right'" :size="11" />
+        {{ delta }}
+      </span>
+    </div>
     <div class="k">{{ label }}</div>
     <div class="v">{{ display }}<small v-if="unit">{{ unit }}</small></div>
+    <VariableProgress v-if="progress !== null" :value="progress" :stage="stage" :segments="14" :height="5" class="stat-progress" />
+    <div v-if="sub" class="stat-sub">{{ sub }}</div>
+    <slot />
   </div>
 </template>

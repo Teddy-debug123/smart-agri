@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package agri.resource.v1;
+
+option java_multiple_files = true;
+option java_package = "com.agri.contracts.proto.resource.v1";
+
+// agri-resource 对外标准 DTO 契约（与 Java DTO 字段一致）
+message Parcel {
+  int64 id = 1;
+  string parcel_no = 2;
+  int64 farm_id = 3;
+  int64 user_id = 4;
+  string name = 5;
+  string area = 6;
+  string address = 7;
+  string crop_type = 8;
+  int32 farm_type = 9;
+  string soil_type = 10;
+  string irrigation_type = 11;
+  int32 status = 12;
+  string longitude = 13;
+  string latitude = 14;
+  int32 version = 15;
+  string source = 16;
+  string trace_id = 17;
+}
+
+message SoilProfile {
+  int64 id = 1;
+  int64 parcel_id = 2;
+  string soil_type = 3;
+  string ph = 4;
+  string organic_matter = 5;
+  string nitrogen = 6;
+  string phosphorus = 7;
+  string potassium = 8;
+  string moisture = 9;
+  string sampling_time = 10;
+  int32 version = 11;
+  string trace_id = 12;
+}
+
+message WeatherObservation {
+  int64 id = 1;
+  int64 parcel_id = 2;
+  string temperature = 3;
+  string humidity = 4;
+  string rainfall = 5;
+  string light_intensity = 6;
+  string wind_speed = 7;
+  string co2 = 8;
+  string collect_time = 9;
+  int32 version = 10;
+  string trace_id = 11;
+}
+
+message MetricStat {
+  string metric_code = 1;
+  string metric_name = 2;
+  string unit = 3;
+  string avg_value = 4;
+  string max_value = 5;
+  string min_value = 6;
+  string latest_value = 7;
+  int64 sample_count = 8;
+}
+
+message ParcelBaseline {
+  Parcel parcel = 1;
+  SoilProfile soil_profile = 2;
+  WeatherObservation weather_latest = 3;
+  map<string, MetricStat> env_stats = 4;
+  string data_version = 5;
+  int64 snapshot_id = 6;
+  string snapshot_no = 7;
+  string captured_at = 8;
+}
+
+message SuitabilityBinding {
+  int64 parcel_id = 1;
+  int64 assessment_id = 2;
+  string assessment_no = 3;
+  string crop_name = 4;
+  string total_score = 5;
+  string grade = 6;
+  string risk_level = 7;
+  int32 risk_count = 8;
+  string recommended_crop = 9;
+  string zone_type = 10;
+  string evaluated_at = 11;
+  int32 assessment_version = 12;
+  string source = 13;
+}

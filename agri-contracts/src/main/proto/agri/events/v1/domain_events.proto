@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package agri.events.v1;
+
+option java_multiple_files = true;
+option java_package = "com.agri.contracts.proto.events.v1";
+
+// 统一领域事件信封：与 JSON Schema domain-event.schema.json 字段一一对应
+message DomainEventEnvelope {
+  string event_id = 1;
+  string event_type = 2;
+  int32 event_version = 3;
+  string occurred_at = 4; // ISO-8601
+  string trace_id = 5;
+  string source = 6;
+  bytes payload = 7;      // 对应事件负载的 JSON/Proto 序列化字节
+}
+
+message ParcelUpdatedPayload {
+  int64 parcel_id = 1;
+  string parcel_no = 2;
+  string change_type = 3; // CREATE/UPDATE/DELETE/SOIL_UPDATE/WEATHER_UPDATE
+  int32 version = 4;
+  string name = 5;
+  string area = 6;
+  string crop_type = 7;
+  int32 farm_type = 8;
+  string soil_type = 9;
+  int64 snapshot_id = 10;
+  string occurred_at = 11;
+}
+
+message EnvMetricUpdatedPayload {
+  int64 metric_id = 1;
+  int64 parcel_id = 2;
+  string device_no = 3;
+  string metric_code = 4;
+  string metric_name = 5;
+  string value = 6;
+  string unit = 7;
+  string collect_time = 8;
+}
+
+message SuitabilityEvaluatedPayload {
+  int64 parcel_id = 1;
+  int64 assessment_id = 2;
+  string assessment_no = 3;
+  string crop_name = 4;
+  string total_score = 5;
+  string grade = 6;
+  string risk_level = 7;
+  int32 risk_count = 8;
+  string recommended_crop = 9;
+  string zone_type = 10;
+  string evaluated_at = 11;
+  int32 assessment_version = 12;
+}
+
+message RiskWarningItem {
+  string risk_code = 1;
+  string risk_type = 2;
+  string level = 3;
+  string metric_code = 4;
+  string metric_name = 5;
+  string current_value = 6;
+  string threshold_desc = 7;
+  string message = 8;
+  string suggestion = 9;
+}
+
+message RiskWarningPayload {
+  int64 parcel_id = 1;
+  int64 assessment_id = 2;
+  string assessment_no = 3;
+  string crop_name = 4;
+  string overall_risk_level = 5;
+  int32 risk_count = 6;
+  repeated RiskWarningItem risks = 7;
+  string evaluated_at = 8;
+}

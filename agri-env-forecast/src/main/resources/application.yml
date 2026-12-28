@@ -1,0 +1,104 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: agri-env-forecast
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/agri_env_forecast?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 5
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    sentinel:
+      eager: true
+      transport:
+        port: 8722
+      filter:
+        enabled: false
+  sleuth:
+    sampler:
+      probability: 1.0
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+feign:
+  sentinel:
+    enabled: true
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 15000
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+agri:
+  forecast:
+    # 历史回看窗口（小时）与推演步长（分钟）
+    history-hours: 24
+    step-minutes: 60
+    # 推演并发与排队隔离
+    max-concurrency: 2
+    queue-capacity: 200
+    # 定时预推演：默认每 30 分钟对指定温室地块生成 24h 预案
+    auto-run-enabled: true
+    auto-run-cron: "0 0/30 * * * ?"
+    auto-run-parcels: "1,3"
+    auto-run-horizon: 24
+    # 推演偏差复盘保留天数
+    retention-days: 30
+    # 外部气象源（留空则仅本地时序趋势外推，自动降级）
+    weather:
+      url: ""
+      timeout-ms: 2500
+    # 置信度分段：<=6h 高可信，<=12h 参考性，其余仅趋势参考
+    confidence:
+      high-hours: 6
+      medium-hours: 12
+
+logging:
+  level:
+    com.agri: info
