@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -213,11 +214,19 @@ public class MarketService {
 
     /**
      * 购物车结算：一件商品一条订单，整批同一事务；幂等键按「批次键#商品 id」拆分，重复提交不会重复下单
+     *
+     * @param itemIds 只结算勾选的条目，传空表示整车结算
      */
     @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> checkoutCart(Long buyerParam, String requestNo) {
+    public Map<String, Object> checkoutCart(Long buyerParam, String requestNo, List<Long> itemIds) {
         Long buyerId = currentBuyer(buyerParam);
-        String batchKey = resolveKey(requestNo, "cart:" + buyerId);
+        List<Long> ids = itemIds == null ? new ArrayList<>() : itemIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        String seed = "cart:" + buyerId + (ids.isEmpty() ? "" : ":" + ids);
+        String batchKey = resolveKey(requestNo, seed);
 
         // 先按「批次键#」回查：这批结算如果已经做过了，直接把原订单返回，不再动购物车
         List<Order> done = orderMapper.selectByRequestPrefix(escapeLike(baseKey(batchKey) + "#"));
@@ -227,9 +236,11 @@ public class MarketService {
             return cartResult(done);
         }
 
-        List<CartItem> items = cartMapper.selectList(new LambdaQueryWrapper<CartItem>()
+        LambdaQueryWrapper<CartItem> wrapper = new LambdaQueryWrapper<CartItem>()
                 .eq(CartItem::getBuyerId, buyerId)
-                .orderByAsc(CartItem::getId));
+                .in(!ids.isEmpty(), CartItem::getId, ids)
+                .orderByAsc(CartItem::getId);
+        List<CartItem> items = cartMapper.selectList(wrapper);
         if (items.isEmpty()) {
             throw new BizException("购物车是空的，先加购再结算");
         }
@@ -258,9 +269,13 @@ public class MarketService {
         }
 
         if (hasNew) {
-            cartMapper.delete(new LambdaQueryWrapper<CartItem>().eq(CartItem::getBuyerId, buyerId));
+            if (ids.isEmpty()) {
+                cartMapper.delete(new LambdaQueryWrapper<CartItem>().eq(CartItem::getBuyerId, buyerId));
+            } else {
+                cartMapper.deleteBatchIds(ids);
+            }
         }
-        log.info("购物车结算完成：buyerId={}, 订单 {} 条", buyerId, orders.size());
+        log.info("购物车结算完成：buyerId={}, 勾选 {} 条, 订单 {} 条", buyerId, ids.size(), orders.size());
         return cartResult(orders);
     }
 

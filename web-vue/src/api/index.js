@@ -79,10 +79,11 @@ export const removeCartItem = (id, buyerId) =>
 export const clearCart = (buyerId) =>
   request(`/cart${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market, method: 'DELETE' });
 
-/** 购物车结算：requestId 是整批结算的幂等键 */
-export const checkoutCart = (buyerId, requestId) =>
+/** 购物车结算：requestId 是整批结算的幂等键；itemIds 传了表示只结算勾选的条目 */
+export const checkoutCart = (buyerId, requestId, itemIds) =>
   request(`/cart/checkout${buyerId ? `?buyerId=${buyerId}` : ''}`, {
     base: SVC.market,
     method: 'POST',
-    headers: requestId ? { 'X-Request-Id': requestId } : undefined
+    headers: requestId ? { 'X-Request-Id': requestId } : undefined,
+    body: itemIds && itemIds.length ? { itemIds } : undefined
   });

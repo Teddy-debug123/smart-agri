@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import StatCard from '../components/StatCard.vue';
 import Icon from '../components/Icon.vue';
 import * as api from '../api';
@@ -7,11 +8,12 @@ import { auth } from '../store/auth';
 import { useToast } from '../composables/useToast';
 
 const { toast } = useToast();
+const router = useRouter();
 const products = ref([]);
 const orders = ref([]);
 const summary = ref({});
-const cart = ref({ items: [], totalAmount: 0, totalQuantity: 0 });
 const qty = reactive({}); // { productId: 数量 }
+const cartCount = ref(0);
 const pending = ref(false);
 const statusText = ['待付款', '已付款', '已发货', '已完成'];
 
@@ -48,11 +50,12 @@ async function loadSummary() {
   }
 }
 
-async function loadCart() {
+async function loadCartCount() {
   try {
-    cart.value = await api.listCart(auth.user?.id);
+    const c = await api.listCart(auth.user?.id);
+    cartCount.value = c.totalQuantity || 0;
   } catch (e) {
-    toast('购物车加载失败：' + e.message);
+    cartCount.value = 0;
   }
 }
 
@@ -78,48 +81,14 @@ async function addCart(p) {
   try {
     await api.addToCart(p.id, Number(qty[p.id] || 1), auth.user?.id);
     toast(`已加入购物车：${p.name} × ${qty[p.id] || 1}`);
-    await loadCart();
+    router.push('/cart');
   } catch (e) {
     toast('加购失败：' + e.message);
   }
 }
 
-async function step(item, delta) {
-  try {
-    cart.value = await api.updateCartItem(item.id, item.quantity + delta, auth.user?.id);
-  } catch (e) {
-    toast(e.message);
-  }
-}
-
-async function dropItem(item) {
-  try {
-    cart.value = await api.removeCartItem(item.id, auth.user?.id);
-  } catch (e) {
-    toast(e.message);
-  }
-}
-
-async function checkout() {
-  if (pending.value) return;
-  pending.value = true;
-  try {
-    const r = await api.checkoutCart(auth.user?.id, newRequestId());
-    toast(
-      r.replayed
-        ? `这批已经结算过了，返回原订单 ${r.orderCount} 张`
-        : `结算成功：${r.orderCount} 单，合计 ¥${Number(r.totalAmount).toFixed(2)}`
-    );
-    await Promise.all([loadCart(), loadOrders(), loadProducts(), loadSummary()]);
-  } catch (e) {
-    toast('结算失败：' + e.message);
-  } finally {
-    pending.value = false;
-  }
-}
-
 onMounted(async () => {
-  await Promise.all([loadProducts(), loadOrders(), loadSummary(), loadCart()]);
+  await Promise.all([loadProducts(), loadOrders(), loadSummary(), loadCartCount()]);
 });
 </script>
 
@@ -132,7 +101,10 @@ onMounted(async () => {
     </div>
 
     <div class="panel">
-      <h3>在售农产品</h3>
+      <h3>
+        在售农产品
+        <router-link class="link-btn" to="/cart">购物车<span v-if="cartCount">（{{ cartCount }} 件）</span> →</router-link>
+      </h3>
       <div class="prod">
         <div class="item" v-for="p in products" :key="p.id">
           <div class="visual">
@@ -151,36 +123,6 @@ onMounted(async () => {
           </div>
         </div>
         <div class="empty" v-if="!products.length">暂无商品</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>购物车<span class="hint" v-if="cart.totalQuantity">共 {{ cart.totalQuantity }} 件</span></h3>
-      <table v-if="cart.items.length">
-        <thead>
-          <tr><th>商品</th><th>单价</th><th>数量</th><th>小计</th><th></th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="i in cart.items" :key="i.id">
-            <td>
-              {{ i.productName }}
-              <small class="off" v-if="!i.onSale">已下架</small>
-            </td>
-            <td class="num">¥{{ Number(i.price || 0).toFixed(2) }}</td>
-            <td class="num">
-              <button class="step" @click="step(i, -1)">－</button>
-              <span class="qty">{{ i.quantity }}</span>
-              <button class="step" @click="step(i, 1)">＋</button>
-            </td>
-            <td class="num">¥{{ Number(i.amount || 0).toFixed(2) }}</td>
-            <td><button class="ghost sm" @click="dropItem(i)">删除</button></td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="empty" v-else>购物车是空的，点「加购物车」把想买的放进来</div>
-      <div class="cart-foot" v-if="cart.items.length">
-        <div>合计 <strong>¥{{ Number(cart.totalAmount || 0).toFixed(2) }}</strong></div>
-        <button :disabled="pending" @click="checkout">{{ pending ? '结算中…' : '结算' }}</button>
       </div>
     </div>
 

@@ -11,7 +11,8 @@ const routes = [
   { path: '/device', name: 'device', component: () => import('../views/DeviceView.vue'), meta: { title: '实时监管' } },
   { path: '/data', name: 'data', component: () => import('../views/DataView.vue'), meta: { title: '环境分析' } },
   { path: '/alert', name: 'alert', component: () => import('../views/AlertView.vue'), meta: { title: '作业监管' } },
-  { path: '/market', name: 'market', component: () => import('../views/MarketView.vue'), meta: { title: '农品商城' } }
+  { path: '/market', name: 'market', component: () => import('../views/MarketView.vue'), meta: { title: '农品商城' } },
+  { path: '/cart', name: 'cart', component: () => import('../views/CartView.vue'), meta: { title: '购物车' } }
 ];
 
 export const router = createRouter({

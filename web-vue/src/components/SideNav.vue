@@ -7,7 +7,7 @@ const groups = [
   ['/overview'],
   ['/farm', '/device'],
   ['/data', '/alert'],
-  ['/market']
+  ['/market', '/cart']
 ];
 
 const icons = {
@@ -16,7 +16,8 @@ const icons = {
   '/device': 'device',
   '/data': 'data',
   '/alert': 'alert',
-  '/market': 'market'
+  '/market': 'market',
+  '/cart': 'box'
 };
 
 const items = new Map(navItems.map((n) => [n.path, n]));

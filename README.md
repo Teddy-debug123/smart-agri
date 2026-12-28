@@ -256,7 +256,7 @@ E:\jdk11\bin\java.exe -jar agri-data\target\agri-data-1.0.0.jar
 | PUT | /cart/items/{id}?quantity= | 改数量，`quantity<=0` 等于删除 |
 | DELETE | /cart/items/{id} | 删除一行 |
 | DELETE | /cart | 清空购物车 |
-| POST | /cart/checkout?buyerId= | 购物车结算（幂等），一件商品一条订单，成功后清库 |
+| POST | /cart/checkout?buyerId= | 购物车结算（幂等），一件商品一条订单；body `{itemIds:[...]}` 只结算勾选条目（不传=整车），成功后只删已结算的行 |
 
 ### 下单幂等怎么做的
 

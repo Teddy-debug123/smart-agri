@@ -2,6 +2,7 @@ package com.agri.market.controller;
 
 import com.agri.common.result.R;
 import com.agri.market.dto.CartAddRequest;
+import com.agri.market.dto.CartCheckoutRequest;
 import com.agri.market.dto.CartItemView;
 import com.agri.market.service.MarketService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,12 +56,14 @@ public class CartController {
     }
 
     /**
-     * 购物车结算（幂等）：一件商品生成一条订单，整批一个事务，成功后清空购物车
+     * 购物车结算（幂等）：一件商品生成一条订单，整批一个事务，成功后只删除已结算的条目
+     * body 传 {"itemIds":[1,2]} 表示只结算勾选的条目，不传则整车结算
      * 幂等键：请求头 X-Request-Id
      */
     @PostMapping("/checkout")
     public R<Map<String, Object>> checkout(@RequestParam(value = "buyerId", required = false) Long buyerId,
-                                           @RequestHeader(value = "X-Request-Id", required = false) String requestNo) {
-        return R.ok(marketService.checkoutCart(buyerId, requestNo));
+                                           @RequestHeader(value = "X-Request-Id", required = false) String requestNo,
+                                           @RequestBody(required = false) CartCheckoutRequest req) {
+        return R.ok(marketService.checkoutCart(buyerId, requestNo, req == null ? null : req.getItemIds()));
     }
 }
