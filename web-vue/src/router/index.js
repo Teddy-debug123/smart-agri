@@ -12,7 +12,8 @@ const routes = [
   { path: '/data', name: 'data', component: () => import('../views/DataView.vue'), meta: { title: '环境分析' } },
   { path: '/alert', name: 'alert', component: () => import('../views/AlertView.vue'), meta: { title: '作业监管' } },
   { path: '/market', name: 'market', component: () => import('../views/MarketView.vue'), meta: { title: '农品商城' } },
-  { path: '/cart', name: 'cart', component: () => import('../views/CartView.vue'), meta: { title: '购物车' } }
+  { path: '/cart', name: 'cart', component: () => import('../views/CartView.vue'), meta: { title: '购物车' } },
+  { path: '/orders', name: 'orders', component: () => import('../views/OrdersView.vue'), meta: { title: '我的订单' } }
 ];
 
 export const router = createRouter({

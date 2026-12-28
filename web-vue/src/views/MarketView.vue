@@ -10,12 +10,10 @@ import { useToast } from '../composables/useToast';
 const { toast } = useToast();
 const router = useRouter();
 const products = ref([]);
-const orders = ref([]);
 const summary = ref({});
 const qty = reactive({}); // { productId: 数量 }
 const cartCount = ref(0);
 const pending = ref(false);
-const statusText = ['待付款', '已付款', '已发货', '已完成'];
 
 /** 每次点击生成一个幂等键：网络重试、连点都只会成一单 */
 function newRequestId() {
@@ -31,14 +29,6 @@ async function loadProducts() {
     });
   } catch (e) {
     toast('商品加载失败：' + e.message);
-  }
-}
-
-async function loadOrders() {
-  try {
-    orders.value = await api.listOrders(auth.user?.id);
-  } catch (e) {
-    toast('订单加载失败：' + e.message);
   }
 }
 
@@ -69,7 +59,7 @@ async function buy(p) {
         ? `这次请求已经下过单了，返回原订单 ${order.orderNo}`
         : `下单成功：${order.productName} × ${order.quantity}，合计 ¥${Number(order.amount).toFixed(2)}`
     );
-    await Promise.all([loadProducts(), loadOrders(), loadSummary()]);
+    await Promise.all([loadProducts(), loadSummary()]);
   } catch (e) {
     toast('下单失败：' + e.message);
   } finally {
@@ -88,7 +78,7 @@ async function addCart(p) {
 }
 
 onMounted(async () => {
-  await Promise.all([loadProducts(), loadOrders(), loadSummary(), loadCartCount()]);
+  await Promise.all([loadProducts(), loadSummary(), loadCartCount()]);
 });
 </script>
 
@@ -103,7 +93,10 @@ onMounted(async () => {
     <div class="panel">
       <h3>
         在售农产品
-        <router-link class="link-btn" to="/cart">购物车<span v-if="cartCount">（{{ cartCount }} 件）</span> →</router-link>
+        <span class="head-links">
+          <router-link class="link-btn" to="/cart">购物车<span v-if="cartCount">（{{ cartCount }} 件）</span></router-link>
+          <router-link class="link-btn" to="/orders">我的订单 →</router-link>
+        </span>
       </h3>
       <div class="prod">
         <div class="item" v-for="p in products" :key="p.id">
@@ -124,26 +117,6 @@ onMounted(async () => {
         </div>
         <div class="empty" v-if="!products.length">暂无商品</div>
       </div>
-    </div>
-
-    <div class="panel">
-      <h3>我的订单</h3>
-      <table>
-        <thead>
-          <tr><th>订单号</th><th>商品</th><th>数量</th><th>金额</th><th>状态</th><th>时间</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="o in orders" :key="o.id">
-            <td>{{ o.orderNo }}</td>
-            <td>{{ o.productName }}</td>
-            <td class="num">{{ o.quantity }}</td>
-            <td class="num">¥{{ Number(o.amount).toFixed(2) }}</td>
-            <td>{{ statusText[o.status] || o.status }}</td>
-            <td>{{ o.createTime }}</td>
-          </tr>
-          <tr v-if="!orders.length"><td colspan="6" class="empty">暂无订单</td></tr>
-        </tbody>
-      </table>
     </div>
 
     <div class="panel" v-if="summary.hotProducts?.length">
