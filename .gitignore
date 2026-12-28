@@ -1,0 +1,23 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# Node / 前端依赖
+node_modules/
+npm-debug.log*
+
+# 日志与运行产物
+logs/
+*.err
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 系统文件
+.DS_Store
+Thumbs.db
