@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import StatCard from '../components/StatCard.vue';
+import Icon from '../components/Icon.vue';
 import * as api from '../api';
 import { auth } from '../store/auth';
 import { useToast } from '../composables/useToast';
@@ -57,21 +58,27 @@ onMounted(async () => {
 <template>
   <section>
     <div class="cards">
-      <StatCard label="在售商品" :value="summary.productCount ?? '-'" unit="个" />
-      <StatCard label="累计订单" :value="summary.orderCount ?? '-'" unit="单" />
-      <StatCard label="累计销售额" :value="Number(summary.salesAmount || 0).toFixed(2)" unit="元" />
+      <StatCard label="在售商品" icon="box" :value="summary.productCount ?? '-'" unit="个" />
+      <StatCard label="累计订单" icon="market" tone="blue" :value="summary.orderCount ?? '-'" unit="单" />
+      <StatCard label="累计销售额" icon="money" tone="rose" :value="Number(summary.salesAmount || 0).toFixed(2)" unit="元" />
     </div>
 
     <div class="panel">
       <h3>在售农产品</h3>
       <div class="prod">
         <div class="item" v-for="p in products" :key="p.id">
-          <div class="name">{{ p.name }}</div>
-          <div class="price">¥{{ Number(p.price).toFixed(2) }}<small> / {{ p.unit }}</small></div>
-          <div class="desc">{{ p.description || '' }}<br />库存：{{ p.stock }}</div>
-          <div class="row">
-            <input type="number" min="1" v-model="qty[p.id]" />
-            <button @click="buy(p)">下单</button>
+          <div class="visual">
+            <span>{{ p.unit ? '按' + p.unit + '计价' : '当季现货' }}</span>
+            <span class="glyph"><Icon name="leaf" :size="30" /></span>
+          </div>
+          <div class="body">
+            <div class="name">{{ p.name }}</div>
+            <div class="price">¥{{ Number(p.price).toFixed(2) }}<small> / {{ p.unit }}</small></div>
+            <div class="desc">{{ p.description || '' }}<br />库存：{{ p.stock }}</div>
+            <div class="row">
+              <input type="number" min="1" v-model="qty[p.id]" />
+              <button @click="buy(p)">下单</button>
+            </div>
           </div>
         </div>
         <div class="empty" v-if="!products.length">暂无商品</div>

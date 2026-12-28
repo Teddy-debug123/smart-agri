@@ -1,23 +1,47 @@
-# Java / Maven
+# ---------- Java / Maven ----------
 target/
-*.class
+!.mvn/wrapper/maven-wrapper.jar
 *.jar
 *.war
+*.class
 *.log
+hs_err_pid*
 
-# Node / 前端依赖
+# ---------- Node / 前端 ----------
 node_modules/
+web-vue/dist/
+dist/
+.vite/
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# 日志与运行产物
-logs/
-*.err
+# 本地环境变量（含本机地址，别提交）
+.env
+.env.local
+.env.*.local
+!.env.example
 
-# IDE
+# ---------- IDE ----------
 .idea/
 *.iml
+*.iws
+*.ipr
 .vscode/
+!.vscode/extensions.json
+.settings/
+.project
+.classpath
+.factorypath
 
-# 系统文件
+# ---------- 运行时产物 ----------
+logs/
+*.pid
+*.tmp
+*.bak
+
+# ---------- 系统 ----------
 .DS_Store
 Thumbs.db
+desktop.ini

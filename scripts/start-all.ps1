@@ -4,10 +4,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $java = "E:\jdk11\bin\java.exe"
-if (-not (Test-Path $java)) { $java = "C:\jdk17\jdk-17.0.21+9\bin\java.exe" }
 if (-not (Test-Path $java)) { $java = "java" }
-# JDK17 下 MyBatis-Plus 解析 Lambda 需要放开 java.lang.invoke 反射访问
-$jvmOpts = @("--add-opens=java.base/java.lang.invoke=ALL-UNNAMED")
 $logDir = Join-Path $root "logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
@@ -38,7 +35,7 @@ foreach ($s in $services) {
         exit 1
     }
     $log = Join-Path $logDir "$($s.name).log"
-    Start-Process -FilePath $java -ArgumentList ($jvmOpts + @("-jar", "`"$jar`"")) -RedirectStandardOutput $log -RedirectStandardError "$log.err" -WindowStyle Hidden
+    Start-Process -FilePath $java -ArgumentList "-jar", "`"$jar`"" -RedirectStandardOutput $log -RedirectStandardError "$log.err" -WindowStyle Hidden
     Write-Host "启动 $($s.name) -> 端口 $($s.port)，日志 $log"
     Start-Sleep -Seconds 2
 }

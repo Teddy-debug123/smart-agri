@@ -35,7 +35,7 @@ async function load() {
     records.value = r;
     summary.value = s;
   } catch (e) {
-    toast('概览加载失败：' + e.message);
+    toast('数据总览加载失败：' + e.message);
   } finally {
     loading.value = false;
   }
@@ -47,10 +47,21 @@ onMounted(load);
 <template>
   <section>
     <div class="cards">
-      <StatCard label="地块总数" :value="farms.length ? farms.length : '-'" />
-      <StatCard label="设备在线 / 总数" :value="devices.length ? `${onlineCount} / ${devices.length}` : '-'" />
-      <StatCard label="未处理告警" :value="records.length ? unhandled : '-'" />
-      <StatCard label="累计销售额" :value="summary.salesAmount != null ? Number(summary.salesAmount).toFixed(2) : '-'" unit="元" />
+      <StatCard label="地块总数" icon="farm" :value="farms.length ? farms.length : '-'" unit="块" />
+      <StatCard
+        label="设备在线 / 总数"
+        icon="device"
+        tone="blue"
+        :value="devices.length ? `${onlineCount} / ${devices.length}` : '-'"
+      />
+      <StatCard label="未处理告警" icon="alert" tone="amber" :value="records.length ? unhandled : '-'" unit="条" />
+      <StatCard
+        label="累计销售额"
+        icon="money"
+        tone="rose"
+        :value="summary.salesAmount != null ? Number(summary.salesAmount).toFixed(2) : '-'"
+        unit="元"
+      />
     </div>
 
     <div class="grid2">
