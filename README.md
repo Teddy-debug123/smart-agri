@@ -3,6 +3,27 @@
 基于 Spring Cloud 微服务架构的智慧农业管理系统，共 **6 个业务微服务 + 1 个网关**（agri-gateway，统一入口 8080）。
 覆盖农户与地块管理、种植批次、物联网设备接入、环境数据采集与统计、阈值告警、农产品销售全链路。
 
+## 〇、快速开始（组员克隆后）
+
+```bash
+git clone https://github.com/Teddy-debug123/smart-agri.git
+cd smart-agri
+```
+
+环境要求：**JDK 11**、Maven 3.9+、MySQL 8、Nacos 2.2.x（standalone）、Node 18+（仅前端）。
+
+仓库只提交源码，**不含** `target/`、`node_modules/`、`dist/`、`logs/` 和本地 `.env`，克隆后需要自己打包、装依赖。
+
+第一次跑起来要改三处（都是自己机器的值）：
+
+1. 建库导数据：用 MySQL 执行 `sql/smart_agri.sql`（一次建 6 个库 + 演示数据）。
+2. 后端连接：改每个服务 `src/main/resources/application.yml` 里的 `spring.datasource.url/username/password` 和 `spring.cloud.nacos.discovery.server-addr`。
+3. 前端接口地址：把 `web-vue/.env.example` 复制成 `web-vue/.env.development.local`，把 `VITE_API_BASE` 改成你的网关地址（如 `http://127.0.0.1:8080`）。
+
+启动：`mvn -DskipTests clean package` → Windows 用 `scripts/start-all.ps1`，Linux 用 `DB_PWD=你的密码 bash scripts/start-all.sh`；前端 `cd web-vue && npm install && npm run dev`，浏览器打开 http://localhost:5173，账号 `farmer01 / 123456`。
+
+协作方式：不要直接推 main。`git checkout -b feat/你的功能` → 改完 `git add -A && git commit -m "..."` → `git push -u origin feat/你的功能` → 在 GitHub 上开 Pull Request。
+
 ## 一、技术栈
 
 | 分类 | 选型 |
