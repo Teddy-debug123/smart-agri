@@ -57,6 +57,14 @@ export const listOrders = (buyerId) =>
   request(`/orders${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market });
 export const marketSummary = () => request('/market/summary', { base: SVC.market });
 
+/** 订单付款：把勾选的待付款订单改成已付款 */
+export const payOrders = (buyerId, orderIds) =>
+  request(`/orders/pay${buyerId ? `?buyerId=${buyerId}` : ''}`, {
+    base: SVC.market,
+    method: 'POST',
+    body: { orderIds }
+  });
+
 /* 购物车 */
 export const listCart = (buyerId) =>
   request(`/cart${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market });

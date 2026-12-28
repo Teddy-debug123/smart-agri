@@ -249,6 +249,7 @@ E:\jdk11\bin\java.exe -jar agri-data\target\agri-data-1.0.0.jar
 | POST | /products | 上架（Feign 校验地块） |
 | POST | /orders | 立即下单（幂等、原子扣库存、Feign 查买家） |
 | GET | /orders?buyerId= | 订单列表 |
+| POST | /orders/pay?buyerId= | 订单付款，body `{orderIds:[...]}`，只把「待付款」改成「已付款」，已付款的自动跳过 |
 | PUT | /orders/{id}/status?status= | 订单状态流转 |
 | GET | /market/summary | 订单数、销售额、热销商品 |
 | POST | /cart/items | 加入购物车 `{productId, quantity, buyerId}`，同商品重复加购累加 |

@@ -13,6 +13,7 @@ import com.agri.market.mapper.CartMapper;
 import com.agri.market.mapper.OrderMapper;
 import com.agri.market.mapper.ProductMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -210,6 +211,57 @@ public class MarketService {
         }
         deductStock(product, quantity);
         return order;
+    }
+
+    /**
+     * 订单付款：把勾选的「待付款」订单改成「已付款」，只更新待付款状态，重复付款不会二次扣款
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> payOrders(Long buyerParam, List<Long> orderIds) {
+        Long buyerId = currentBuyer(buyerParam);
+        List<Long> ids = orderIds == null ? new ArrayList<>() : orderIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (ids.isEmpty()) {
+            throw new BizException("先勾选要付款的订单");
+        }
+
+        List<Order> picked = orderMapper.selectList(new LambdaQueryWrapper<Order>()
+                .eq(Order::getBuyerId, buyerId)
+                .in(Order::getId, ids));
+        if (picked.isEmpty()) {
+            throw new BizException("订单不存在或不属于当前账号");
+        }
+
+        List<Order> payable = picked.stream()
+                .filter(o -> o.getStatus() != null && o.getStatus() == 0)
+                .collect(Collectors.toList());
+        Map<String, Object> result = new HashMap<>();
+        if (payable.isEmpty()) {
+            result.put("paidCount", 0);
+            result.put("amount", BigDecimal.ZERO);
+            result.put("message", "勾选的订单都已付款，不需要重复支付");
+            return result;
+        }
+
+        BigDecimal amount = payable.stream()
+                .map(o -> o.getAmount() == null ? BigDecimal.ZERO : o.getAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<Long> payableIds = payable.stream().map(Order::getId).collect(Collectors.toList());
+        int updated = orderMapper.update(null, new LambdaUpdateWrapper<Order>()
+                .in(Order::getId, payableIds)
+                .eq(Order::getBuyerId, buyerId)
+                .eq(Order::getStatus, 0)
+                .set(Order::getStatus, 1));
+
+        log.info("订单付款：buyerId={}, 勾选 {} 单, 待付款 {} 单, 实际更新 {} 单, 金额 {}",
+                buyerId, ids.size(), payableIds.size(), updated, amount);
+        result.put("paidCount", updated);
+        result.put("amount", amount);
+        result.put("message", "付款成功 " + updated + " 单");
+        return result;
     }
 
     /**

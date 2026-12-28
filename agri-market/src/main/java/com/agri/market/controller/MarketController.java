@@ -5,6 +5,7 @@ import com.agri.common.result.R;
 import com.agri.market.client.FarmClient;
 import com.agri.market.entity.Order;
 import com.agri.market.entity.Product;
+import com.agri.market.dto.OrderPayRequest;
 import com.agri.market.mapper.OrderMapper;
 import com.agri.market.mapper.ProductMapper;
 import com.agri.market.service.MarketService;
@@ -96,6 +97,15 @@ public class MarketController {
         order.setStatus(status);
         orderMapper.updateById(order);
         return R.ok(order);
+    }
+
+    /**
+     * 订单付款：body {"orderIds":[1,2]}，只把待付款的订单改成已付款，已付款的会被跳过
+     */
+    @PostMapping("/orders/pay")
+    public R<Map<String, Object>> payOrders(@RequestParam(value = "buyerId", required = false) Long buyerId,
+                                            @RequestBody OrderPayRequest req) {
+        return R.ok(marketService.payOrders(buyerId, req == null ? null : req.getOrderIds()));
     }
 
     @GetMapping("/market/summary")
