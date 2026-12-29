@@ -49,9 +49,20 @@ export const finishFarmTask = (id) =>
   request(`/users/tasks/${id}/finish`, { base: SVC.user, method: 'POST', body: {} });
 
 /* ---------- agri-farm :8082 ---------- */
-export const listFarms = () => request('/farms', { base: SVC.farm });
+export const listFarms = (params = {}) => request(`/farms${qs(params)}`, { base: SVC.farm });
+export const getFarm = (id) => request(`/farms/${id}`, { base: SVC.farm });
+export const createFarm = (body) => request('/farms', { base: SVC.farm, method: 'POST', body });
+export const updateFarm = (id, body) => request(`/farms/${id}`, { base: SVC.farm, method: 'PUT', body });
+export const deleteFarm = (id) => request(`/farms/${id}`, { base: SVC.farm, method: 'DELETE' });
+export const farmStats = (userId) => request(`/farms/stats/overview${qs({ userId })}`, { base: SVC.farm });
+
 export const listBatches = (farmId) => request(`/farms/${farmId}/batches`, { base: SVC.farm });
+export const listBatchesAll = (params = {}) => request(`/batches${qs(params)}`, { base: SVC.farm });
 export const createBatch = (body) => request('/batches', { base: SVC.farm, method: 'POST', body });
+export const updateBatch = (id, body) => request(`/batches/${id}`, { base: SVC.farm, method: 'PUT', body });
+export const deleteBatch = (id) => request(`/batches/${id}`, { base: SVC.farm, method: 'DELETE' });
+export const harvestBatch = (id, body = {}) =>
+  request(`/batches/${id}/harvest`, { base: SVC.farm, method: 'POST', body });
 
 /* ---------- agri-device :8083 ---------- */
 export const listDevices = (farmId) =>
@@ -116,8 +127,8 @@ export const getSuitabilityOverview = () =>
   request('/api/v1/suitability/stats/overview', { base: SVC.suitability });
 
 /* ---------- agri-alert :8085 ---------- */
-export const listRules = () => request('/alerts/rules', { base: SVC.alert });
-export const listRecords = () => request('/alerts/records', { base: SVC.alert });
+export const listRules = (params = {}) => request(`/alerts/rules${qs(params)}`, { base: SVC.alert });
+export const listRecords = (params = {}) => request(`/alerts/records${qs(params)}`, { base: SVC.alert });
 export const handleRecord = (id, handler) =>
   request(`/alerts/records/${id}/handle?handler=${encodeURIComponent(handler)}`, {
     base: SVC.alert,
@@ -128,6 +139,7 @@ export const runCheck = (farmId) =>
 
 /* ---------- agri-market :8086 ---------- */
 export const listProducts = () => request('/products', { base: SVC.market });
+export const createProduct = (body) => request('/products', { base: SVC.market, method: 'POST', body });
 
 /** 立即下单：requestId 作为幂等键，同一次点击重发也只会成一单 */
 export const createOrder = (productId, quantity, requestId) =>

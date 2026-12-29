@@ -116,7 +116,7 @@ function closeQr() {
 </script>
 
 <template>
-  <form class="lg" :style="{ '--exit': props.exit.toFixed(3) }" @submit.prevent="submit" novalidate>
+  <form class="login-card" :style="{ '--exit': props.exit.toFixed(3) }" @submit.prevent="submit" novalidate>
     <header class="lg-head">
       <p class="lg-kicker">CONSOLE ACCESS</p>
       <h2 class="lg-title">进入控制台</h2>
