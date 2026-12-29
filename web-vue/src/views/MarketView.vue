@@ -154,6 +154,29 @@ function coverTone(p, i) {
   return `tone-${h % 4}`;
 }
 
+/** 商品实拍图：按品名匹配 public/goods 下的照片，匹配不上继续用汉字封面兜底 */
+const PHOTO_RULES = [
+  { re: /种子|种苗|苗/, src: '/goods/cucumber-seeds.jpg' },
+  { re: /脆片|果干|苹果干/, src: '/goods/apple-chips.jpg' },
+  { re: /礼盒|礼包/, src: '/goods/tomato-gift.jpg' },
+  { re: /小番茄|樱桃番茄|圣女果/, src: '/goods/tomato-cherry.jpg' },
+  { re: /番茄|西红柿/, src: '/goods/tomato-provence.jpg' },
+  { re: /生菜|莴苣|叶菜/, src: '/goods/lettuce.jpg' },
+  { re: /黄瓜/, src: '/goods/cucumber-fresh.jpg' },
+  { re: /苹果/, src: '/goods/apple-fuji.jpg' }
+];
+const brokenPhotos = reactive(new Set());
+
+/** key 用来记住哪些图加载失败，失败就退回汉字封面 */
+function photoFor(name, key) {
+  if (brokenPhotos.has(key)) return '';
+  const hit = PHOTO_RULES.find((r) => r.re.test(name || ''));
+  return hit ? hit.src : '';
+}
+function photoOf(p) {
+  return photoFor(p?.name, p?.id);
+}
+
 onMounted(() => {
   loadAll();
   loadCart();
@@ -196,7 +219,15 @@ onMounted(() => {
           v-spring-reveal="{ delay: i * 45, y: 16, scale: 0.98 }"
           v-spring-hover="{ y: -4, scale: 1.012 }"
         >
-          <div class="pc-cover" :class="coverTone(p, i)">
+          <div class="pc-cover" :class="[coverTone(p, i), { 'has-photo': photoOf(p) }]">
+            <img
+              v-if="photoOf(p)"
+              class="pc-photo"
+              :src="photoOf(p)"
+              :alt="p.name"
+              loading="lazy"
+              @error="brokenPhotos.add(p.id)"
+            />
             <span class="pc-cover-pattern" aria-hidden="true"></span>
             <span class="pc-cover-char">{{ coverChar(p) }}</span>
             <span class="pc-cover-tag"><Icon name="leaf" :size="12" /> 农场直供</span>
@@ -280,7 +311,16 @@ onMounted(() => {
                 <span class="oc-status" :class="`is-${orderStatusTone[o.status] || 'muted'}`"><i></i>{{ orderStatusText[o.status] || '处理中' }}</span>
               </div>
               <div class="oc-body">
-                <span class="oc-char">{{ (o.productName || '农').slice(0, 1) }}</span>
+                <span class="oc-char" :class="{ 'has-photo': photoFor(o.productName, 'o' + o.id) }">
+                  <img
+                    v-if="photoFor(o.productName, 'o' + o.id)"
+                    :src="photoFor(o.productName, 'o' + o.id)"
+                    :alt="o.productName"
+                    loading="lazy"
+                    @error="brokenPhotos.add('o' + o.id)"
+                  />
+                  <template v-else>{{ (o.productName || '农').slice(0, 1) }}</template>
+                </span>
                 <div class="oc-info">
                   <b>{{ o.productName }}</b>
                   <small>{{ o.quantity }} 件 · {{ fmtDate(o.createTime) }}</small>

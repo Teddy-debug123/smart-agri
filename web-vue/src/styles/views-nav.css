@@ -80,7 +80,18 @@
   flex: 1;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tn-links.dragging {
+  cursor: grabbing;
+}
+.tn-links.dragging .tn-link {
+  pointer-events: none;
 }
 .tn-links::-webkit-scrollbar {
   display: none;
@@ -843,7 +854,10 @@
   }
   .tn-link {
     letter-spacing: 0.06em;
-    padding: 8px 7px;
+    padding: 8px 6px;
+  }
+  .tn-link-ico {
+    display: none;
   }
 }
 @media (max-width: 1240px) {

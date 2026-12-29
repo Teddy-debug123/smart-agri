@@ -5,7 +5,7 @@
  * - 透明基底 → 滚动 Material 动态毛玻璃（--scroll-progress 驱动）
  * - 移动端圆点胶囊 MENU → Liquid Glass 全屏导航，支持橡皮筋拖拽关闭
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import Icon from './Icon.vue';
 import TaskIsland from './TaskIsland.vue';
@@ -17,14 +17,14 @@ import { clamp } from '../motion/spring';
 const route = useRoute();
 
 const NAV = [
-  { label: 'AGRI-USER', path: '/account', icon: 'user' },
-  { label: 'AGRI-FARM', path: '/farm', icon: 'farm' },
-  { label: 'AGRI-DEVICE', path: '/device', icon: 'device' },
-  { label: 'AGRI-DATA', path: '/data', icon: 'data' },
-  { label: 'AGRI-STRESS', path: '/stress', icon: 'shield' },
-  { label: 'AGRI-ENV-FORECAST', path: '/forecast', icon: 'cloud' },
-  { label: 'AGRI-ALERT', path: '/alert', icon: 'alert' },
-  { label: 'AGRI-MARKET', path: '/market', icon: 'market' }
+  { label: '用户管理', path: '/account', icon: 'user' },
+  { label: '农场管理', path: '/farm', icon: 'farm' },
+  { label: '设备管理', path: '/device', icon: 'device' },
+  { label: '数据管理', path: '/data', icon: 'data' },
+  { label: '胁迫管理', path: '/stress', icon: 'shield' },
+  { label: '预测管理', path: '/forecast', icon: 'cloud' },
+  { label: '告警管理', path: '/alert', icon: 'alert' },
+  { label: '商城管理', path: '/market', icon: 'market' }
 ];
 const MORE = [
   { label: '数据总览', path: '/overview', icon: 'overview' },
@@ -45,6 +45,80 @@ watch(
     moreOpen.value = false;
   }
 );
+
+/* ---------------- 顶部导航横向滚动（滚轮 + 拖拽） ---------------- */
+const navRef = ref(null);
+let navDrag = null;
+
+function onNavWheel(e) {
+  const el = navRef.value;
+  if (!el || e.ctrlKey) return;
+  const max = el.scrollWidth - el.clientWidth;
+  if (max <= 1) return;
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (!delta) return;
+  const next = el.scrollLeft + delta;
+  // 已经到头就交给页面滚动，不再拦截
+  if ((delta < 0 && el.scrollLeft <= 0) || (delta > 0 && el.scrollLeft >= max - 0.5)) return;
+  e.preventDefault();
+  el.scrollLeft = next;
+}
+
+function onNavPointerDown(e) {
+  const el = navRef.value;
+  if (!el || e.pointerType === 'touch') return;
+  if (el.scrollWidth <= el.clientWidth + 1) return;
+  navDrag = { id: e.pointerId, x: e.clientX, start: el.scrollLeft, moved: false };
+}
+
+function onNavPointerMove(e) {
+  const el = navRef.value;
+  if (!navDrag || !el || e.pointerId !== navDrag.id) return;
+  const dx = e.clientX - navDrag.x;
+  if (!navDrag.moved) {
+    if (Math.abs(dx) < 6) return;
+    navDrag.moved = true;
+    el.classList.add('dragging');
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch (err) { /* ignore */ }
+  }
+  e.preventDefault();
+  el.scrollLeft = navDrag.start - dx;
+}
+
+let navSuppressClick = false;
+
+function onNavPointerUp(e) {
+  if (!navDrag || (e && e.pointerId !== navDrag.id)) return;
+  const el = navRef.value;
+  const moved = navDrag.moved;
+  if (el) el.classList.remove('dragging');
+  navDrag = null;
+  if (moved) {
+    navSuppressClick = true;
+    setTimeout(() => {
+      navSuppressClick = false;
+    }, 180);
+  }
+}
+
+function onNavClickCapture(e) {
+  if (!navSuppressClick) return;
+  e.stopPropagation();
+  e.preventDefault();
+}
+
+function bindNav() {
+  const el = navRef.value;
+  if (!el) return;
+  el.addEventListener('wheel', onNavWheel, { passive: false });
+  el.addEventListener('pointerdown', onNavPointerDown);
+  el.addEventListener('pointermove', onNavPointerMove);
+  el.addEventListener('pointerup', onNavPointerUp);
+  el.addEventListener('pointercancel', onNavPointerUp);
+  el.addEventListener('click', onNavClickCapture, true);
+}
 
 /* ---------------- 全屏导航橡皮筋拖拽关闭 ---------------- */
 const dragY = ref(0);
@@ -118,9 +192,20 @@ function onKey(e) {
 }
 if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
 
+onMounted(bindNav);
+
 onBeforeUnmount(() => {
   if (spring) spring.destroy();
   if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey);
+  const el = navRef.value;
+  if (el) {
+    el.removeEventListener('wheel', onNavWheel);
+    el.removeEventListener('pointerdown', onNavPointerDown);
+    el.removeEventListener('pointermove', onNavPointerMove);
+    el.removeEventListener('pointerup', onNavPointerUp);
+    el.removeEventListener('pointercancel', onNavPointerUp);
+    el.removeEventListener('click', onNavClickCapture, true);
+  }
 });
 </script>
 
@@ -131,7 +216,7 @@ onBeforeUnmount(() => {
       <span class="tn-brand-text">智慧农业系统<em>SMART AGRI CLOUD</em></span>
     </router-link>
 
-    <nav class="tn-links" aria-label="微服务导航">
+    <nav ref="navRef" class="tn-links" aria-label="微服务导航">
       <router-link
         v-for="item in NAV"
         :key="item.path"
@@ -146,7 +231,7 @@ onBeforeUnmount(() => {
 
       <div class="tn-more" @mouseleave="moreOpen = false">
         <button type="button" class="tn-link tn-more-btn" :class="{ on: moreOpen }" @click="moreOpen = !moreOpen">
-          <span>MORE</span><Icon name="chevron-down" :size="12" />
+          <span>更多</span><Icon name="chevron-down" :size="12" />
         </button>
         <transition name="drop">
           <div v-if="moreOpen" class="tn-more-panel">

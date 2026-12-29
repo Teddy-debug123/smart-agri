@@ -1055,14 +1055,50 @@
   color: #a94a3d;
   background: rgba(255, 238, 234, 0.8);
 }
+
+/* 商品实拍图：铺满封面，标签与库存胶囊浮在上面 */
+.pc-cover.has-photo {
+  background: #e7ebe7;
+}
+.pc-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.001);
+  transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.product-card:hover .pc-photo {
+  transform: scale(1.05);
+}
+.pc-cover.has-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(12, 24, 17, 0.22) 0%, rgba(12, 24, 17, 0) 42%, rgba(12, 24, 17, 0.3) 100%);
+}
+.pc-cover.has-photo .pc-cover-pattern,
+.pc-cover.has-photo .pc-cover-char {
+  display: none;
+}
+.pc-cover.has-photo .pc-cover-tag {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(6px);
+}
+.pc-cover.has-photo .pc-cover-stock {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(6px);
+}
 .product-body {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 13px;
-}
-.pb-head {
+}.pb-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1259,6 +1295,16 @@
   font-family: var(--font-serif);
   font-size: 14px;
   font-weight: 700;
+}
+.oc-char.has-photo {
+  overflow: hidden;
+  position: relative;
+}
+.oc-char img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .oc-info {
   flex: 1;
