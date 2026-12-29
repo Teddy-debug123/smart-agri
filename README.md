@@ -17,8 +17,8 @@ cd smart-agri
 
 第一次跑起来要改三处（都是自己机器的值）：
 
-1. 建库导数据：用 MySQL 执行 `sql/smart_agri.sql`（一次建 6 个库 + 演示数据）。
-2. 后端连接：改每个服务 `src/main/resources/application.yml` 里的 `spring.datasource.url/username/password` 和 `spring.cloud.nacos.discovery.server-addr`。
+1. 建库导数据：用 MySQL 依次执行 `sql/smart_agri.sql`（6 个基线库 + 演示数据）→ `sql/agri_resource_suitability.sql`（agri_resource / agri_suitability）→ `sql/agri_stress_forecast.sql`（agri_stress / agri_env_forecast）→ `sql/agri_user_auth.sql`（账号体系扩展表）。前三个脚本自带 `CREATE DATABASE`，不用手工建库。
+2. 后端连接：改每个服务 `src/main/resources/application.yml` 里的 `spring.datasource.url/username/password` 和 `spring.cloud.nacos.discovery.server-addr`。**当前仓库里已统一指向组内虚拟机 `192.168.228.128`（Nacos 8848、MySQL 3306，MySQL 密码 `123`）**，换自己机器就按第 2 条改回去。
 3. 前端接口地址：把 `web-vue/.env.example` 复制成 `web-vue/.env.development.local`，把 `VITE_API_BASE` 改成你的网关地址（如 `http://127.0.0.1:8080`）。
 
 启动：`mvn -DskipTests clean package` → Windows 用 `scripts/start-all.ps1`，Linux 用 `DB_PWD=你的密码 bash scripts/start-all.sh`；前端 `cd web-vue && npm install && npm run dev`，浏览器打开 http://localhost:5173，账号 `farmer01 / 123456`。
