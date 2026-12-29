@@ -1,0 +1,47 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: agri-meteo
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+agri:
+  meteo:
+    # 气象源：synthetic=内置算法合成源（离线可演示）；http=预留真实气象 API 适配位
+    provider: synthetic
+    # 实况反演窗口（小时）与预报窗口上限
+    history-hours: 72
+    forecast-hours: 72
+    # 超出该小时数视为「缓存兜底」档（气候态外推），置信区间同步放宽
+    cache-after-hours: 24
+    # 合成源的随机种子盐，改动后同一地区同一时刻的序列整体平移（便于演示多套数据）
+    seed-salt: smart-agri
+    # 预留真实气象 API 地址，配置后 provider=http 时优先调用
+    url: ""
+    timeout-ms: 2500
+
+logging:
+  level:
+    com.agri: info

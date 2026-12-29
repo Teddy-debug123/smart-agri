@@ -64,6 +64,13 @@ const refreshedAt = ref('');
 const canvasRef = ref(null);
 let pollTimer = null;
 
+/* ---------- 区域气象（agri-meteo）：室外边界参考数据 ---------- */
+const meteo = ref(null);
+const meteoLoading = ref(false);
+const meteoError = ref('');
+const useBoundary = ref(true);
+const boundaryAdjust = ref(null);
+
 const selectedFarm = computed(() => farms.value.find((f) => String(f.id) === String(farmId.value)) || null);
 const thresholds = computed(() => timeline.value?.thresholds || {});
 const channels = computed(() => timeline.value?.channels || []);
@@ -74,6 +81,118 @@ const riskWindows = computed(() => forecast.value?.prechecks || []);
 const plans = computed(() => forecast.value?.plans || []);
 const prescriptions = computed(() => activeDiagnosis.value?.prescriptions || []);
 const hasRisk = computed(() => riskWindows.value.length > 0 || (activeDiagnosis.value && activeDiagnosis.value.stressLevel !== 'NONE'));
+
+/** 室内指标 → 室外气象字段（仅气温/湿度/光照有同轴可比量） */
+const BOUNDARY_FIELD = { TEMP: 'temp', HUMIDITY: 'humidity', LIGHT: 'light' };
+const meteoRegion = computed(() => meteo.value?.region || null);
+const meteoSignature = computed(() => {
+  const r = meteoRegion.value;
+  if (!r) return '';
+  return r.district ? `${r.city} · ${r.district}` : r.city;
+});
+const meteoPoints = computed(() => [...(meteo.value?.history || []), ...(meteo.value?.forecast || [])]);
+const boundarySeries = computed(() => {
+  if (!useBoundary.value) return [];
+  const field = BOUNDARY_FIELD[metric.value];
+  if (!field) return [];
+  return meteoPoints.value
+    .map((p) => ({ t: p.time, v: Number(p[field]) }))
+    .filter((p) => Number.isFinite(p.v));
+});
+const boundaryBand = computed(() => {
+  if (!useBoundary.value || metric.value !== 'TEMP') return [];
+  return (meteo.value?.forecast || [])
+    .map((p) => ({ t: p.time, lo: Number(p.lowerBound), hi: Number(p.upperBound) }))
+    .filter((p) => Number.isFinite(p.lo) && Number.isFinite(p.hi));
+});
+/** 降雨时段：把逐小时降水合并成连续色块 */
+const rainBlocks = computed(() => {
+  const blocks = [];
+  let start = null;
+  let prev = null;
+  (meteoPoints.value || []).forEach((p) => {
+    const wet = Number(p.precip) >= 0.1;
+    if (wet) {
+      if (!start) start = p.time;
+      prev = p.time;
+    } else if (start) {
+      blocks.push({ start, end: prev });
+      start = null;
+    }
+  });
+  if (start) blocks.push({ start, end: prev });
+  return blocks;
+});
+const windNodes = computed(() =>
+  (meteoPoints.value || [])
+    .filter((p) => Number(p.windSpeed) >= 8)
+    .map((p) => ({ t: p.time, v: p.windSpeed }))
+    .slice(0, 12)
+);
+
+/** 室外气象卡片组：数值取自实况，降水/日照取未来 24h 预报 */
+const outdoorCards = computed(() => {
+  const cur = meteo.value?.current;
+  if (!cur) return [];
+  const his = meteo.value.history || [];
+  const fc = meteo.value.forecast || [];
+  const brief = meteo.value.brief || {};
+  const series = (key, list) => (list || []).map((p) => Number(p[key]));
+  const delta = (list) => {
+    if (!list || list.length < 2) return null;
+    const d = list[list.length - 1] - list[list.length - 2];
+    if (!Number.isFinite(d) || Math.abs(d) < 1e-6) return { dir: 'flat', value: 0 };
+    return { dir: d > 0 ? 'up' : 'down', value: d };
+  };
+  const conf = { key: cur.confidence, label: cur.confidenceLabel };
+  // 降水预报与日照时长取自未来序列，可信度按预报档标注
+  const fcConf = { key: brief.confidence || cur.confidence, label: brief.confidenceLabel || cur.confidenceLabel };
+  const tempSeries = series('temp', his);
+  const humSeries = series('humidity', his);
+  const windSeries = series('windSpeed', his);
+  const cloudSeries = series('cloud', his);
+  return [
+    {
+      key: 'OUT_TEMP', name: '室外气温', icon: 'thermometer', unit: '℃', dec: 1,
+      value: cur.temp, delta: delta(tempSeries), spark: tempSeries.slice(-14), conf, metric: 'TEMP'
+    },
+    {
+      key: 'OUT_HUMIDITY', name: '室外相对湿度', icon: 'drop', unit: '%', dec: 1,
+      value: cur.humidity, delta: delta(humSeries), spark: humSeries.slice(-14), conf, metric: 'HUMIDITY'
+    },
+    {
+      key: 'OUT_WIND', name: '风速风向', icon: 'wind', unit: 'm/s', dec: 1,
+      value: cur.windSpeed, delta: delta(windSeries), spark: windSeries.slice(-14), conf, metric: 'LIGHT',
+      extra: `${cur.windDirText || ''} ${cur.windScale || 0} 级`
+    },
+    {
+      key: 'OUT_CLOUD', name: '云量', icon: 'cloud', unit: '%', dec: 0,
+      value: cur.cloud, delta: delta(cloudSeries), spark: cloudSeries.slice(-14), conf, metric: 'LIGHT'
+    },
+    {
+      key: 'OUT_PRECIP', name: '降水预报', icon: 'cloud-rain', unit: 'mm', dec: 1,
+      value: brief.sumPrecip ?? 0, delta: null, spark: series('precip', fc), conf: fcConf, metric: null,
+      extra: `概率 ${Math.round(cur.precipProb || 0)}% · ${brief.rainHours || 0}h 雨段`
+    },
+    {
+      key: 'OUT_SUN', name: '日照时长', icon: 'sun', unit: 'h', dec: 0,
+      value: brief.sunshineHours ?? 0, delta: null, spark: (fc || []).map((p) => (p.sunshine ? 1 : 0)), conf: fcConf, metric: null,
+      extra: `未来 ${fc.length || 24}h 累计`
+    }
+  ];
+});
+
+/** 概率读取：启用边界因子且有修正结果时用修正值 */
+function probOf(w, i) {
+  const adj = boundaryAdjust.value;
+  if (useBoundary.value && adj && adj.windows && adj.windows[i]) return adj.windows[i].probability;
+  return w.probability || 0;
+}
+function factorOf(w, i) {
+  const adj = boundaryAdjust.value;
+  if (!adj || !adj.windows || !adj.windows[i]) return null;
+  return adj.windows[i];
+}
 
 function channelOf(code) {
   return channels.value.find((c) => c.metricCode === code) || null;
@@ -247,6 +366,64 @@ async function loadForecast() {
   }
 }
 
+/** 地块绑定地区后自动拉取区域气象：先用地块地址做地名解析，再取首屏快照 */
+async function loadMeteo() {
+  const farm = selectedFarm.value;
+  if (!farmId.value) return;
+  meteoLoading.value = true;
+  meteoError.value = '';
+  try {
+    const hits = await api.meteoResolve({ q: farm?.address || '青岛市' });
+    const spot = (hits || [])[0];
+    if (!spot) throw new Error('未匹配到该地块所属气象区域');
+    meteo.value = await api.meteoSnapshot({
+      regionCode: spot.regionCode,
+      district: spot.district,
+      lat: spot.lat,
+      lon: spot.lon,
+      historyHours: hours.value,
+      forecastHours: 24,
+      days: 7
+    });
+  } catch (e) {
+    meteo.value = null;
+    meteoError.value = e.message || '气象源不可用';
+  } finally {
+    meteoLoading.value = false;
+  }
+}
+
+/** 用区域气象修正预胁迫概率（只改概率与备注，不改推演曲线） */
+async function loadBoundaryAdjust() {
+  const r = meteoRegion.value;
+  if (!useBoundary.value || !r || !riskWindows.value.length) {
+    boundaryAdjust.value = null;
+    return;
+  }
+  try {
+    boundaryAdjust.value = await api.meteoAdjustBoundary({
+      regionCode: r.regionCode,
+      district: r.district,
+      lat: r.lat,
+      lon: r.lon,
+      windows: riskWindows.value.map((w) => ({
+        stressType: w.stressType,
+        stressLevel: w.stressLevel,
+        start: w.start,
+        end: w.end,
+        probability: w.probability
+      }))
+    });
+  } catch (e) {
+    boundaryAdjust.value = null;
+  }
+}
+
+function outdoorValue(c) {
+  if (!Number.isFinite(Number(c.value))) return '—';
+  return fmtNum(c.value, c.dec);
+}
+
 function stopPolling() {
   if (pollTimer) {
     clearTimeout(pollTimer);
@@ -358,6 +535,15 @@ function focusMetric(code) {
   canvasRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+/** 点击室外卡片：打开边界图层，有同轴指标时同步切换画布指标 */
+function focusOutdoor(c) {
+  useBoundary.value = true;
+  if (c.metric) {
+    metric.value = c.metric;
+    canvasRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
 function clearRetro() {
   retro.value = null;
 }
@@ -365,9 +551,10 @@ function clearRetro() {
 async function refreshAll() {
   loading.value = true;
   try {
-    await Promise.all([loadLive(), loadTimeline(), loadForecast()]);
+    await Promise.all([loadLive(), loadTimeline(), loadForecast(), loadMeteo()]);
     // 游客只读：沿用时间轴内最近一次诊断结论，不自动触发写接口
     if (!diagnosis.value && isLoggedIn.value) await runDiagnose(false);
+    await loadBoundaryAdjust();
   } finally {
     loading.value = false;
   }
@@ -379,11 +566,23 @@ watch(farmId, async (v) => {
   retro.value = null;
   diagnosis.value = null;
   forecast.value = null;
+  meteo.value = null;
+  boundaryAdjust.value = null;
   stopPolling();
   await refreshAll();
 });
 
-watch(hours, () => loadTimeline());
+watch(hours, () => {
+  loadTimeline();
+  loadMeteo();
+});
+
+watch(useBoundary, () => loadBoundaryAdjust());
+
+watch(
+  () => riskWindows.value.length,
+  () => loadBoundaryAdjust()
+);
 
 watch(sideTab, (v) => {
   if (v === 'forecast' && !forecast.value && !forecastLoading.value) loadForecast();
@@ -410,8 +609,14 @@ onBeforeUnmount(stopPolling);
         <span class="meta-chip"><i class="live-dot"></i>{{ refreshedAt || '—' }}</span>
         <span class="meta-chip"><Icon name="sun" :size="13" />{{ selectedFarm?.cropType || '未定作物' }} · {{ timeline?.growthStage || '生育期待定' }}</span>
         <span class="meta-chip"><Icon name="clock" :size="13" />最新采集 {{ fmtDate(anchor) }}</span>
+        <span v-if="meteoSignature" class="meta-chip meteo-chip"><Icon name="wind" :size="13" />{{ meteoSignature }} · 区域气象</span>
       </template>
       <template #actions>
+        <label class="switch-chip" :class="{ on: useBoundary }" title="用区域气象修正预胁迫概率，并在时序画布叠加室外边界图层">
+          <input v-model="useBoundary" type="checkbox" />
+          <span class="switch-track"><i></i></span>
+          启用区域气象作为推演边界因子
+        </label>
         <button type="button" class="btn ghost" :disabled="forecastLoading" @click="createForecast">
           <Icon name="cloud" :size="15" :anim="forecastLoading ? 'pulse' : ''" :active="forecastLoading" />
           {{ forecastLoading ? '推演计算中…' : '生成推演' }}
@@ -447,6 +652,11 @@ onBeforeUnmount(stopPolling);
       <span v-if="!isLoggedIn" class="guest-chip"><Icon name="eye" :size="12" />游客只读 · 登录后可诊断与下发</span>
     </div>
 
+    <div class="block-head">
+      <span class="block-title"><Icon name="cpu" :size="13" />室内传感 · 真值数据</span>
+      <span class="block-sub">采集自本地设备，是胁迫诊断与环境推演的唯一真值输入</span>
+    </div>
+
     <div class="live-grid">
       <button
         v-for="(c, i) in liveCards"
@@ -480,6 +690,55 @@ onBeforeUnmount(stopPolling);
       </button>
     </div>
 
+    <section class="meteo-block">
+      <div class="block-head">
+        <span class="block-title"><Icon name="wind" :size="13" />室外区域气象 · 边界参考</span>
+        <span class="block-sub">
+          {{ meteoSignature || '未绑定地区' }} · {{ meteo?.current?.source || '—' }} · 仅作推演边界，不替代室内真值
+        </span>
+        <button v-if="meteoError" type="button" class="link-btn" @click="loadMeteo">
+          <Icon name="refresh" :size="12" />重试拉取
+        </button>
+      </div>
+
+      <div v-if="meteoError" class="meteo-degrade">
+        <Icon name="warning" :size="13" />
+        气象源不可用（{{ meteoError }}）：已退出边界图层与概率修正，仅保留本地传感时序外推
+      </div>
+      <div v-else-if="meteoLoading && !outdoorCards.length" class="meteo-degrade loading">
+        <span class="spinner"></span> 正在拉取区域气象实况与预报…
+      </div>
+      <div v-else class="live-grid outdoor-grid">
+        <button
+          v-for="(c, i) in outdoorCards"
+          :key="c.key"
+          type="button"
+          class="live-card outdoor-card"
+          :class="{ active: c.metric && metric === c.metric && useBoundary }"
+          v-spring-reveal="{ delay: 60 + i * 40, y: 12 }"
+          v-spring-hover="{ y: -2, scale: 1.008 }"
+          @click="focusOutdoor(c)"
+        >
+          <div class="lc-head">
+            <span class="lc-name"><Icon :name="c.icon" :size="15" />{{ c.name }}</span>
+            <span class="conf-tag" :class="`conf-${String(c.conf.key).toLowerCase()}`">{{ c.conf.label }}</span>
+          </div>
+          <div class="lc-value">
+            {{ outdoorValue(c) }}<small>{{ c.unit }}</small>
+            <em v-if="c.delta" class="lc-delta" :class="c.delta.dir">
+              <span class="delta-arrow">{{ c.delta.dir === 'up' ? '↑' : c.delta.dir === 'down' ? '↓' : '·' }}</span>
+              {{ fmtNum(Math.abs(c.delta.value), 1) }}
+            </em>
+          </div>
+          <Sparkline :points="c.spark" color="var(--muted)" :height="22" />
+          <div class="lc-foot">
+            <span>{{ c.extra || '区域实况反演' }}</span>
+            <span>{{ fmtDate(meteo?.current?.time, 'time') }}</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
     <div class="env-main" :class="{ 'side-collapsed': collapsed }">
       <section ref="canvasRef" class="panel canvas-panel">
         <div class="panel-head">
@@ -510,6 +769,13 @@ onBeforeUnmount(stopPolling);
           :thresholds="thresholds"
           :loading="loading"
           :height="330"
+          :boundary="boundarySeries"
+          :boundary-band="boundaryBand"
+          :rain-blocks="rainBlocks"
+          :wind-nodes="windNodes"
+          :show-boundary="useBoundary"
+          boundary-label="室外区域气象"
+          indoor-label="室内传感真值"
           @select="onSelectRange"
         />
 
@@ -518,7 +784,10 @@ onBeforeUnmount(stopPolling);
           <div class="cf-item"><span>干旱阈值</span><b>{{ fmtVal('SOIL_MOISTURE', thresholds.DROUGHT) }} %</b></div>
           <div class="cf-item"><span>高湿闷棚阈值</span><b>{{ fmtVal('HUMIDITY', thresholds.HUMID_STUFFY) }} %</b></div>
           <div class="cf-item"><span>推演置信度</span><b>{{ forecast?.confidenceLevel || '未推演' }}</b></div>
-          <div class="cf-item"><span>气象源</span><b>{{ forecast ? (forecast.degradeMode ? '本地趋势外推' : '外部气象接入') : '—' }}</b></div>
+          <div class="cf-item">
+            <span>边界输入</span>
+            <b>{{ useBoundary && meteoRegion ? `${meteoSignature} 气象` : '纯本地时序' }}</b>
+          </div>
         </div>
       </section>
 
@@ -635,7 +904,10 @@ onBeforeUnmount(stopPolling);
                 <div v-for="(w, i) in riskWindows" :key="i" class="fc-window" :class="`ev-${LEVEL_TONE[w.stressLevel]}`">
                   <b>{{ TYPE_TEXT[w.stressType] || w.stressType }}</b>
                   <span>{{ fmtDate(w.start, 'time') }} ~ {{ fmtDate(w.end, 'time') }}</span>
-                  <em>{{ LEVEL_TEXT[w.stressLevel] }} · 概率 {{ Math.round((w.probability || 0) * 100) }}%</em>
+                  <em>{{ LEVEL_TEXT[w.stressLevel] }} · 概率 {{ Math.round(probOf(w, i) * 100) }}%</em>
+                  <div v-if="factorOf(w, i)" class="fc-window-note">
+                    概率已结合区域气象修正（{{ factorOf(w, i).adjustFactor }}×）· {{ factorOf(w, i).reason }}
+                  </div>
                 </div>
               </div>
 

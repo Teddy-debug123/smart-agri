@@ -6,10 +6,12 @@ import com.agri.contracts.common.PageResult;
 import com.agri.forecast.application.ForecastCommandService;
 import com.agri.forecast.application.ForecastPlanService;
 import com.agri.forecast.application.ForecastQueryService;
+import com.agri.forecast.application.ForecastSimulateService;
 import com.agri.forecast.application.ForecastTaskLauncher;
 import com.agri.forecast.infrastructure.config.ForecastProperties;
 import com.agri.forecast.infrastructure.config.SentinelGuard;
 import com.agri.forecast.interfaces.dto.CreateTaskRequest;
+import com.agri.forecast.interfaces.dto.SimulateRequest;
 import com.agri.forecast.interfaces.dto.TaskVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,16 +45,19 @@ public class ForecastController {
     private final ForecastTaskLauncher launcher;
     private final ForecastProperties properties;
     private final SentinelGuard sentinelGuard;
+    private final ForecastSimulateService simulateService;
 
     public ForecastController(ForecastCommandService commandService, ForecastQueryService queryService,
                               ForecastPlanService planService, ForecastTaskLauncher launcher,
-                              ForecastProperties properties, SentinelGuard sentinelGuard) {
+                              ForecastProperties properties, SentinelGuard sentinelGuard,
+                              ForecastSimulateService simulateService) {
         this.commandService = commandService;
         this.queryService = queryService;
         this.planService = planService;
         this.launcher = launcher;
         this.properties = properties;
         this.sentinelGuard = sentinelGuard;
+        this.simulateService = simulateService;
     }
 
     @PostMapping("/tasks")
@@ -108,6 +113,12 @@ public class ForecastController {
     @Operation(summary = "推演任务统计概览")
     public ApiResponse<Map<String, Object>> overview() {
         return ApiResponse.ok(queryService.overview());
+    }
+
+    @PostMapping("/simulate")
+    @Operation(summary = "沙盒推演：自定义地区/时间段/数值序列直接推演（不落库、不依赖真实设备）")
+    public ApiResponse<Map<String, Object>> simulate(@Valid @RequestBody SimulateRequest req) {
+        return ApiResponse.ok(simulateService.simulate(req));
     }
 
     @GetMapping("/config")

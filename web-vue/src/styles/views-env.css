@@ -688,6 +688,39 @@
   color: var(--faint);
   line-height: 1.45;
 }
+/* 预案的气象联动备注：只追加说明，不改动预案动作 */
+.plan-meteo {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border-left: 2px solid rgba(71, 120, 138, 0.4);
+}
+.plan-meteo.trig-rain {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.plan-meteo.trig-heat {
+  color: var(--warn);
+  background: var(--amber-soft);
+  border-left-color: var(--warn);
+}
+.plan-meteo.trig-wind {
+  color: var(--muted);
+  background: var(--surface-2);
+  border-left-color: var(--line-strong);
+}
+.fc-degrade {
+  margin-bottom: 12px;
+  color: var(--warn);
+  border-color: var(--amber-soft);
+  background: var(--amber-soft);
+}
 .plan-preview {
   display: flex;
   flex-direction: column;
@@ -823,6 +856,162 @@
   }
 }
 
+/* ---------- 室内/室外分组标题 ---------- */
+.block-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.block-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+.block-sub {
+  font-size: 10px;
+  color: var(--faint);
+}
+.block-head .link-btn {
+  margin-left: auto;
+}
+
+/* 室外区域气象卡片组：与室内指标卡视觉同源，弱化一档以强调「边界参考」 */
+.meteo-block {
+  margin-bottom: 14px;
+}
+.outdoor-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.outdoor-card {
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.52), rgba(246, 249, 245, 0.3));
+  border-style: dashed;
+}
+[data-theme='dark'] .outdoor-card {
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.04), rgba(123, 169, 185, 0.05));
+}
+.outdoor-card .lc-name {
+  color: var(--text);
+}
+.outdoor-card .lc-value {
+  font-size: 23px;
+}
+.conf-tag {
+  flex: none;
+  font-size: 9px;
+  font-weight: 650;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.conf-authoritative {
+  color: var(--ok);
+  background: rgba(47, 133, 101, 0.1);
+  border-color: rgba(47, 133, 101, 0.18);
+}
+.conf-commercial {
+  color: var(--blue);
+  background: var(--blue-soft);
+  border-color: rgba(71, 120, 138, 0.2);
+}
+.conf-cache {
+  color: var(--warn);
+  background: var(--amber-soft);
+  border-color: rgba(177, 122, 63, 0.22);
+}
+.meteo-chip {
+  color: var(--blue);
+  border-color: var(--blue-soft);
+  background: var(--blue-soft);
+}
+.meteo-degrade {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px dashed var(--line);
+  background: var(--surface-2);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.meteo-degrade.loading {
+  color: var(--faint);
+}
+
+/* 顶部开关：启用区域气象作为推演边界因子 */
+.switch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-solid);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.18s var(--ease-soft), border-color 0.18s var(--ease-soft), background 0.18s var(--ease-soft);
+}
+.switch-chip input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.switch-chip:hover {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.switch-chip.on {
+  color: var(--brand-deep);
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.switch-track {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  transition: background 0.2s var(--ease-soft);
+}
+.switch-track i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.24s var(--ease-out);
+}
+.switch-chip.on .switch-track {
+  background: var(--brand);
+}
+.switch-chip.on .switch-track i {
+  transform: translateX(12px);
+}
+
+/* 预胁迫窗口的气象修正说明 */
+.fc-window-note {
+  grid-column: 1 / -1;
+  font-size: 9px;
+  line-height: 1.45;
+  color: var(--faint);
+  padding-top: 2px;
+  border-top: 1px dashed var(--line-soft);
+}
+
 /* ---------- 胁迫诊断页 ---------- */
 .stress-view .stress-grid {
   display: grid;
@@ -881,4 +1070,206 @@
 }
 .fc-canvas-wrap {
   padding: 6px 2px 0;
+}
+
+/* ---------- 沙盒推演页 ---------- */
+.sandbox-view .sb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.sandbox-view .sb-result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.sb-sim-chip {
+  color: var(--blue);
+  border-color: var(--blue-soft);
+  background: var(--blue-soft);
+}
+.sb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sb-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sb-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.sb-note-inline {
+  margin-left: 0;
+}
+.sb-table-wrap {
+  margin-top: 12px;
+  max-height: 246px;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+  background: var(--surface-solid);
+}
+.sb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.sb-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  text-align: right;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sb-table th em {
+  margin-left: 2px;
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--faint);
+}
+.sb-table th:first-child {
+  text-align: left;
+}
+.sb-table td {
+  padding: 2px 6px;
+  border-bottom: 1px dashed var(--line-soft);
+}
+.sb-table td:first-child {
+  font-family: var(--font-num);
+  font-size: 10px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.sb-table input {
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: 11px;
+  text-align: right;
+}
+.sb-table input:hover {
+  border-color: var(--line);
+}
+.sb-table input:focus {
+  background: var(--surface-2);
+  border-color: var(--brand);
+}
+.sb-region-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sb-region-row input {
+  flex: 1;
+  min-width: 0;
+}
+/* 人为注入段：与气象边界段区分 */
+.sb-table input.sb-injected {
+  color: var(--blue);
+  font-weight: 650;
+  background: var(--blue-soft);
+  border-color: rgba(71, 120, 138, 0.28);
+}
+.sb-table tr.sb-injected-row td:first-child {
+  color: var(--blue);
+  box-shadow: inset 2px 0 0 var(--blue);
+}
+.sb-chart {
+  padding-top: 2px;
+}
+.sb-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sb-grid line {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+.sb-grid text {
+  fill: var(--faint);
+  font-size: 10px;
+  font-family: var(--font-num);
+}
+.sb-line {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sb-dot {
+  fill: var(--surface-solid);
+  stroke: var(--blue);
+  stroke-width: 1.8;
+}
+.sb-sim-text {
+  fill: var(--blue);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.sb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.sb-foot span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+}
+.sb-entry {
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.sb-entry:hover {
+  color: var(--brand-deep);
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+@media (max-width: 1320px) {
+  .sandbox-view .sb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .outdoor-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .outdoor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .switch-chip {
+    font-size: 10px;
+  }
 }

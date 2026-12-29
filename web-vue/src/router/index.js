@@ -52,6 +52,12 @@ const routes = [
     meta: { title: '环境数据', service: 'agri-stress', icon: 'data', group: '监测与分析', zone: '环境' }
   },
   {
+    path: '/meteo',
+    name: 'meteo',
+    component: () => import('../views/MeteoView.vue'),
+    meta: { title: '区域气象', service: 'agri-meteo', icon: 'cloud', group: '监测与分析', zone: '气象' }
+  },
+  {
     path: '/stress',
     name: 'stress',
     component: () => import('../views/StressView.vue'),
@@ -62,6 +68,12 @@ const routes = [
     name: 'forecast',
     component: () => import('../views/ForecastView.vue'),
     meta: { title: '环境推演', service: 'agri-env-forecast', icon: 'cloud', group: '监测与分析', zone: '推演' }
+  },
+  {
+    path: '/sandbox',
+    name: 'sandbox',
+    component: () => import('../views/SandboxView.vue'),
+    meta: { title: '沙盒推演', service: 'agri-env-forecast', icon: 'cloud', group: '监测与分析', zone: '推演' }
   },
   {
     path: '/alert',

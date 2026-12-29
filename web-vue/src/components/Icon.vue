@@ -91,6 +91,10 @@ const paths = {
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   gauge: '<path d="M4 17a8.5 8.5 0 1116 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3" fill="currentColor" stroke="none"/>',
   cloud: '<path d="M7 18a4 4 0 01-.6-8A5.5 5.5 0 0117 9.6 4.2 4.2 0 0117 18H7z"/>',
+  'cloud-rain':
+    '<path d="M7 15a4 4 0 01-.6-7.9A5.5 5.5 0 0117 6.6 4.2 4.2 0 0117 15H7z"/><path d="M8.6 18.2l-1 2.6M12.4 18.2l-1 2.6M16.2 18.2l-1 2.6"/>',
+  'sun-uv': '<circle cx="12" cy="12" r="4"/><path d="M12 2.4v2M12 19.6v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.4 12h2M19.6 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/><circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+  compass2: '<circle cx="12" cy="12" r="9"/><path d="M15.2 8.8l-1.8 4.6-4.6 1.8 1.8-4.6 4.6-1.8z"/><path d="M12 3v2M12 19v2"/>',
   at: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 8.4v5.2a2.4 2.4 0 004.8 0V12a8.4 8.4 0 10-3.3 6.7"/>',
   message: '<path d="M4 5.5h16v11H9l-5 4v-15z"/><path d="M8 9.5h8M8 12.5h5"/>',
   key: '<circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 4l3 3M13.5 6.5l2.5 2.5"/>',

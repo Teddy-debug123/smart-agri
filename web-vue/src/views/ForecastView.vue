@@ -3,6 +3,7 @@
  * 环境推演页：6/12/24h 逐点环境推演、预胁迫窗口与调控预案下发
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import PageHead from '../components/PageHead.vue';
 import Icon from '../components/Icon.vue';
 import EnvTimelineCanvas from '../components/EnvTimelineCanvas.vue';
@@ -11,6 +12,7 @@ import { useToast } from '../composables/useToast';
 import { fmtDate, fmtNum } from '../utils/format';
 
 const { toast } = useToast();
+const route = useRoute();
 const METRICS = [
   { code: 'TEMP', name: '温度', icon: 'thermometer' },
   { code: 'HUMIDITY', name: '湿度', icon: 'drop' },
@@ -37,6 +39,111 @@ const anchor = computed(() => task.value?.summary?.anchor || '');
 const riskLevel = computed(() => task.value?.summary?.preStressLevel || 'NONE');
 const windows = computed(() => task.value?.prechecks || []);
 const plans = computed(() => task.value?.plans || []);
+
+/* ---------- 区域气象边界（agri-meteo）：只作边界输入，不改推演主逻辑 ---------- */
+const meteo = ref(null);
+const meteoError = ref('');
+const showBoundary = ref(true);
+const boundary = ref(null);
+const BOUNDARY_FIELD = { TEMP: 'temp', HUMIDITY: 'humidity', LIGHT: 'light' };
+const selectedFarm = computed(() => farms.value.find((f) => String(f.id) === String(farmId.value)) || null);
+const meteoRegion = computed(() => meteo.value?.region || null);
+const meteoLabel = computed(() => {
+  const r = meteoRegion.value;
+  if (!r) return '';
+  return r.district ? `${r.city} · ${r.district}` : r.city;
+});
+const meteoPoints = computed(() => [...(meteo.value?.history || []), ...(meteo.value?.forecast || [])]);
+const boundarySeries = computed(() => {
+  if (!showBoundary.value) return [];
+  const field = BOUNDARY_FIELD[metric.value];
+  if (!field) return [];
+  return meteoPoints.value.map((p) => ({ t: p.time, v: Number(p[field]) })).filter((p) => Number.isFinite(p.v));
+});
+const boundaryBand = computed(() => {
+  if (!showBoundary.value || metric.value !== 'TEMP') return [];
+  return (meteo.value?.forecast || [])
+    .map((p) => ({ t: p.time, lo: Number(p.lowerBound), hi: Number(p.upperBound) }))
+    .filter((p) => Number.isFinite(p.lo) && Number.isFinite(p.hi));
+});
+const rainBlocks = computed(() => {
+  const blocks = [];
+  let start = null;
+  let prev = null;
+  meteoPoints.value.forEach((p) => {
+    if (Number(p.precip) >= 0.1) {
+      if (!start) start = p.time;
+      prev = p.time;
+    } else if (start) {
+      blocks.push({ start, end: prev });
+      start = null;
+    }
+  });
+  if (start) blocks.push({ start, end: prev });
+  return blocks;
+});
+const windNodes = computed(() =>
+  meteoPoints.value.filter((p) => Number(p.windSpeed) >= 8).map((p) => ({ t: p.time, v: p.windSpeed })).slice(0, 12)
+);
+
+function probOf(w, i) {
+  if (showBoundary.value && boundary.value?.windows?.[i]) return boundary.value.windows[i].probability;
+  return w.probability || 0;
+}
+function factorOf(w, i) {
+  return boundary.value?.windows?.[i] || null;
+}
+function planNoteOf(p) {
+  const list = boundary.value?.planNotes || [];
+  return list.find((n) => n.planType === p.planType) || null;
+}
+
+async function loadMeteo() {
+  if (!farmId.value) return;
+  meteoError.value = '';
+  try {
+    const hits = await api.meteoResolve({ q: selectedFarm.value?.address || '青岛市' });
+    const spot = (hits || [])[0];
+    if (!spot) throw new Error('未匹配到地块所属气象区域');
+    meteo.value = await api.meteoSnapshot({
+      regionCode: spot.regionCode,
+      district: spot.district,
+      lat: spot.lat,
+      lon: spot.lon,
+      historyHours: 24,
+      forecastHours: 36,
+      days: 3
+    });
+  } catch (e) {
+    meteo.value = null;
+    meteoError.value = e.message || '气象源不可用';
+  }
+}
+
+async function loadBoundary() {
+  const r = meteoRegion.value;
+  if (!showBoundary.value || !r || !windows.value.length) {
+    boundary.value = null;
+    return;
+  }
+  try {
+    boundary.value = await api.meteoAdjustBoundary({
+      regionCode: r.regionCode,
+      district: r.district,
+      lat: r.lat,
+      lon: r.lon,
+      windows: windows.value.map((w) => ({
+        stressType: w.stressType,
+        stressLevel: w.stressLevel,
+        start: w.start,
+        end: w.end,
+        probability: w.probability
+      }))
+    });
+  } catch (e) {
+    boundary.value = null;
+  }
+}
 
 async function loadFarms() {
   try {
@@ -156,15 +263,31 @@ async function applyPlan(plan) {
   }
 }
 
-watch(farmId, () => {
+watch(farmId, async () => {
   stopPolling();
   task.value = null;
-  loadTasks();
+  boundary.value = null;
+  meteo.value = null;
+  await loadMeteo();
+  await loadTasks();
 });
+
+watch(showBoundary, () => loadBoundary());
+watch(
+  () => windows.value.length,
+  () => loadBoundary()
+);
 
 onMounted(async () => {
   await loadFarms();
+  await loadMeteo();
   await Promise.all([loadTasks(), loadStats()]);
+  await loadBoundary();
+  // 从区域气象页「同步至环境推演」跳转过来时，自动按该地区边界跑一次推演并产出三套预案
+  if (route.query.autostart === '1') {
+    toast('已按区域气象边界生成推演任务，正在计算三套预案', 'info');
+    await createTask();
+  }
 });
 onBeforeUnmount(stopPolling);
 </script>
@@ -182,6 +305,7 @@ onBeforeUnmount(stopPolling);
         <span class="meta-chip"><Icon name="activity" :size="13" />任务 {{ overview?.total || 0 }}</span>
         <span class="meta-chip"><Icon name="check" :size="13" />已完成 {{ overview?.doneCount || 0 }}</span>
         <span class="meta-chip"><Icon name="cloud" :size="13" />降级 {{ overview?.degradeCount || 0 }} 次</span>
+        <router-link class="meta-chip sb-entry" to="/sandbox"><Icon name="flask" :size="13" />沙盒推演 →</router-link>
       </template>
       <template #actions>
         <button type="button" class="btn primary" :disabled="loading" @click="createTask">
@@ -205,8 +329,18 @@ onBeforeUnmount(stopPolling);
       </div>
       <span class="toolbar-note">
         <Icon name="info" :size="13" />
-        气象源未配置时自动降级为本地趋势外推，结果标注「参考性预报」
+        边界输入：本地传感 + 区域气象；气象源失效时自动降级为纯本地时序外推
       </span>
+      <label class="switch-chip" :class="{ on: showBoundary }" title="在推演曲线上叠加室外气象边界图层">
+        <input v-model="showBoundary" type="checkbox" />
+        <span class="switch-track"><i></i></span>
+        显示室外气象边界图层
+      </label>
+    </div>
+
+    <div v-if="meteoError" class="meteo-degrade fc-degrade">
+      <Icon name="warning" :size="13" />
+      气象源不可用，已切换纯本地时序外推（{{ meteoError }}）
     </div>
 
     <div class="fc-grid">
@@ -237,6 +371,13 @@ onBeforeUnmount(stopPolling);
             :thresholds="{}"
             :loading="loading"
             :height="300"
+            :boundary="boundarySeries"
+            :boundary-band="boundaryBand"
+            :rain-blocks="rainBlocks"
+            :wind-nodes="windNodes"
+            :show-boundary="showBoundary && !!meteoRegion"
+            boundary-label="室外区域气象边界"
+            indoor-label="推演曲线（真值外推）"
           />
         </div>
 
@@ -245,7 +386,10 @@ onBeforeUnmount(stopPolling);
           <div v-for="(w, i) in windows" :key="i" class="fc-window" :class="`ev-${LEVEL_TONE[w.stressLevel]}`">
             <b>{{ TYPE_TEXT[w.stressType] || w.stressType }}</b>
             <span>{{ fmtDate(w.start, 'time') }} ~ {{ fmtDate(w.end, 'time') }}</span>
-            <em>{{ LEVEL_TEXT[w.stressLevel] }} · 概率 {{ Math.round((w.probability || 0) * 100) }}%</em>
+            <em>{{ LEVEL_TEXT[w.stressLevel] }} · 概率 {{ Math.round(probOf(w, i) * 100) }}%</em>
+            <div v-if="factorOf(w, i)" class="fc-window-note">
+              概率已结合区域气象修正（{{ factorOf(w, i).adjustFactor }}×）· {{ factorOf(w, i).reason }}
+            </div>
           </div>
         </div>
         <div v-else-if="task?.status === 'DONE'" class="empty-inline">未来窗口未识别到预胁迫，维持常规调控即可</div>
@@ -254,7 +398,7 @@ onBeforeUnmount(stopPolling);
           <div><span>预胁迫等级</span><b class="as-text">{{ LEVEL_TEXT[riskLevel] }}</b></div>
           <div><span>推演锚点</span><b class="as-text">{{ fmtDate(anchor) }}</b></div>
           <div><span>预计点位</span><b>{{ task?.summary?.pointCount || 0 }}</b></div>
-          <div><span>气象来源</span><b class="as-text">{{ task?.degradeMode ? '本地趋势' : task ? '外部气象' : '—' }}</b></div>
+          <div><span>边界输入</span><b class="as-text">{{ showBoundary && meteoRegion ? '本地传感 + 区域气象' : '纯本地时序' }}</b></div>
         </div>
       </section>
 
@@ -273,6 +417,9 @@ onBeforeUnmount(stopPolling);
                 <span v-for="(a, i) in p.actions" :key="i">{{ a.deviceType }} · {{ a.window }}</span>
               </div>
               <p class="plan-effect">{{ p.expectedEffect }}</p>
+              <p v-if="planNoteOf(p)" class="plan-meteo" :class="`trig-${String(planNoteOf(p).trigger).toLowerCase()}`">
+                <Icon name="wind" :size="11" />{{ planNoteOf(p).note }}
+              </p>
               <div v-if="previewPlanId === p.id" class="plan-preview">
                 <span v-for="(a, i) in p.actions" :key="'pv' + i">{{ a.deviceType }} {{ a.action }} · {{ a.window }} · {{ a.note }}</span>
               </div>

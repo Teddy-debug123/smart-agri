@@ -21,7 +21,8 @@ $services = @(
     @{ name = "agri-market";      port = 8086 },
     @{ name = "agri-suitability"; port = 8087 },
     @{ name = "agri-stress";      port = 8088 },
-    @{ name = "agri-env-forecast"; port = 8089 }
+    @{ name = "agri-env-forecast"; port = 8089 },
+    @{ name = "agri-meteo";       port = 8090 }
 )
 
 # 1. 检查 Nacos

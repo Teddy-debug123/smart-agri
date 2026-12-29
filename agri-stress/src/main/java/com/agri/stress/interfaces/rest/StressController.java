@@ -3,11 +3,14 @@ package com.agri.stress.interfaces.rest;
 import com.agri.contracts.common.ApiResponse;
 import com.agri.contracts.common.PageQuery;
 import com.agri.contracts.common.PageResult;
+import com.agri.stress.application.AdhocDiagnosisService;
 import com.agri.stress.application.StressCommandService;
 import com.agri.stress.application.StressPrescriptionService;
 import com.agri.stress.application.StressQueryService;
 import com.agri.stress.domain.service.ToleranceCatalog;
 import com.agri.stress.infrastructure.config.SentinelGuard;
+import com.agri.stress.interfaces.dto.AdhocDiagnoseRequest;
+import com.agri.stress.interfaces.dto.AdhocDiagnosisVO;
 import com.agri.stress.interfaces.dto.DiagnoseRequest;
 import com.agri.stress.interfaces.dto.DiagnosisVO;
 import com.agri.stress.interfaces.dto.PredictRequest;
@@ -43,15 +46,17 @@ public class StressController {
     private final StressPrescriptionService prescriptionService;
     private final ToleranceCatalog toleranceCatalog;
     private final SentinelGuard sentinelGuard;
+    private final AdhocDiagnosisService adhocService;
 
     public StressController(StressCommandService commandService, StressQueryService queryService,
                             StressPrescriptionService prescriptionService, ToleranceCatalog toleranceCatalog,
-                            SentinelGuard sentinelGuard) {
+                            SentinelGuard sentinelGuard, AdhocDiagnosisService adhocService) {
         this.commandService = commandService;
         this.queryService = queryService;
         this.prescriptionService = prescriptionService;
         this.toleranceCatalog = toleranceCatalog;
         this.sentinelGuard = sentinelGuard;
+        this.adhocService = adhocService;
     }
 
     @PostMapping("/diagnoses")
@@ -64,6 +69,12 @@ public class StressController {
     @Operation(summary = "预胁迫推演（消费 agri-env-forecast 未来环境序列）")
     public ApiResponse<PredictionVO> predict(@Valid @RequestBody PredictRequest req) {
         return ApiResponse.ok(commandService.predict(req));
+    }
+
+    @PostMapping("/diagnose/adhoc")
+    @Operation(summary = "沙盒诊断：自定义数值序列直接跑累积胁迫模型（不落库、不依赖真实设备）")
+    public ApiResponse<AdhocDiagnosisVO> adhoc(@Valid @RequestBody AdhocDiagnoseRequest req) {
+        return ApiResponse.ok(adhocService.diagnose(req));
     }
 
     @GetMapping("/diagnoses")

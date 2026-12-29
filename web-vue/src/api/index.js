@@ -177,6 +177,32 @@ export const applyForecastPlan = (id) =>
 export const forecastOverview = () => request('/api/v1/forecast/stats/overview', { base: SVC.forecast });
 export const forecastConfig = () => request('/api/v1/forecast/config', { base: SVC.forecast });
 
+/* ---------- 沙盒推演：自定义序列直接计算，不落库 ---------- */
+export const simulateForecast = (payload) =>
+  request('/api/v1/forecast/simulate', { base: SVC.forecast, method: 'POST', body: payload });
+export const adhocDiagnose = (payload) =>
+  request('/api/v1/stress/diagnose/adhoc', { base: SVC.stress, method: 'POST', body: payload });
+
+/* ---------- agri-meteo :8090 区域气象中台 ---------- */
+/** 城市/区县模糊检索；传 lat/lon 时做经纬度回填 */
+export const meteoResolve = (params = {}) =>
+  request(`/api/v1/meteo/resolve${qs({ limit: 8, ...params })}`, { base: SVC.meteo });
+/** 首屏快照：实况 + 历史 + 预报 + 逐日 */
+export const meteoSnapshot = (params = {}) =>
+  request(`/api/v1/meteo/snapshot${qs(params)}`, { base: SVC.meteo });
+export const meteoHistory = (params = {}) =>
+  request(`/api/v1/meteo/history${qs(params)}`, { base: SVC.meteo });
+export const meteoForecast = (params = {}) =>
+  request(`/api/v1/meteo/forecast${qs(params)}`, { base: SVC.meteo });
+export const meteoDaily = (params = {}) =>
+  request(`/api/v1/meteo/daily${qs(params)}`, { base: SVC.meteo });
+/** 大田样本：区域气象换算成 TEMP/HUMIDITY/SOIL_MOISTURE/LIGHT */
+export const meteoFieldSeries = (params = {}) =>
+  request(`/api/v1/meteo/field-series${qs(params)}`, { base: SVC.meteo });
+/** 推演边界修正：用区域气象修正预胁迫概率并取回预案气象联动备注 */
+export const meteoAdjustBoundary = (payload) =>
+  request('/api/v1/meteo/boundary/adjust', { base: SVC.meteo, method: 'POST', body: payload });
+
 /* ---------- 商城购物车与订单付款 ---------- */
 /** 订单付款：把勾选的待付款订单改成已付款 */
 export const payOrders = (buyerId, orderIds) =>

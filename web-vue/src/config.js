@@ -20,5 +20,6 @@ export const SVC = {
   alert: API_BASE,
   market: API_BASE,
   stress: API_BASE,
-  forecast: API_BASE
+  forecast: API_BASE,
+  meteo: API_BASE
 };
