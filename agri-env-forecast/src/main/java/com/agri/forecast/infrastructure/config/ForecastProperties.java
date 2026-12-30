@@ -5,9 +5,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
 
-/**
- * 推演参数：模型步长、并发、气象源与置信度分段，全部托管 Nacos 配置中心
- */
 @Data
 @RefreshScope
 @Component

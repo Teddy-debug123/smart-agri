@@ -10,9 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
 
-/**
- * agri-resource 熔断降级工厂：统一返回 50300 降级错误码
- */
 @Slf4j
 @Component
 public class ResourceClientFallbackFactory implements FallbackFactory<ResourceClient> {

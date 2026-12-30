@@ -7,9 +7,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-/**
- * 写接口角色校验：游客只读；生成推演、预案下发要求农户或管理员
- */
 public class RoleGuardInterceptor implements HandlerInterceptor {
 
     @Override

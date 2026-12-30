@@ -711,7 +711,6 @@ onMounted(() => loadAll(true));
     <PageHead
       eyebrow="FARM & PLANTING BATCHES · PRODUCTION BASE"
       title="农场地块与种植批次"
-      desc="agri-farm 维护农场地块与种植批次档案；与 agri-resource 的资源台账互为补充，为环境监测、适宜性评估与农品商城提供生产本底。"
       service="agri-farm"
       icon="farm"
     >
@@ -1159,7 +1158,6 @@ onMounted(() => loadAll(true));
                 <div class="bc-actions">
                   <button type="button" class="mini-btn ghost" @click="openBatchEdit(b)"><Icon name="settings" :size="11" />编辑</button>
                   <button v-if="b.status === 1" type="button" class="mini-btn ghost" @click="openHarvest(b)"><Icon name="check" :size="11" />收获登记</button>
-                  <button type="button" class="mini-btn ghost" @click="openPublish(b)"><Icon name="market" :size="11" />上架商城</button>
                   <button type="button" class="mini-btn ghost danger" @click="askDeleteBatch(b)"><Icon name="close" :size="11" />删除</button>
                 </div>
               </template>
@@ -1265,7 +1263,6 @@ onMounted(() => loadAll(true));
                 <div class="bh-actions">
                   <button type="button" class="mini-btn ghost" @click="openBatchEdit(b)"><Icon name="settings" :size="11" />编辑</button>
                   <button v-if="b.status === 1" type="button" class="mini-btn ghost" @click="openHarvest(b)"><Icon name="check" :size="11" />收获</button>
-                  <button type="button" class="mini-btn ghost" @click="openPublish(b)"><Icon name="market" :size="11" />上架</button>
                   <button type="button" class="mini-btn ghost danger" @click="askDeleteBatch(b)"><Icon name="close" :size="11" />删除</button>
                 </div>
               </td>

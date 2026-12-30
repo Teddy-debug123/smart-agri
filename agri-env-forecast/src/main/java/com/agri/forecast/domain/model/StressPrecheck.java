@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 预胁迫推演窗口（由 agri-stress 返回，与推演结果对齐）
- */
 @Data
 @TableName("t_stress_precheck")
 public class StressPrecheck {

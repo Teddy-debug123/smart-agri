@@ -11,12 +11,9 @@ import javax.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 限流规则初始化：评估命令接口按资源名限流
- */
 @Slf4j
 @Configuration
-public class SentinelRuleConfig {
+public class SuitabilitySentinelRuleConfig {
 
     @Value("${agri.suitability.sentinel.flow-qps:50}")
     private double flowQps;

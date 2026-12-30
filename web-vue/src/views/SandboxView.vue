@@ -234,7 +234,6 @@ onMounted(generate);
     <PageHead
       eyebrow="SIMULATION SANDBOX"
       title="沙盒推演"
-      desc="自定义地区、时间段与数值序列，直接跑环境推演与累积胁迫诊断：不落库、不依赖真实设备，适合演练极端天气与试算调控阈值。"
       service="agri-env-forecast"
       icon="cloud"
     >

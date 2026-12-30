@@ -26,9 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 区域气象中台接口：区域解析、实况/历史/预报/逐日、首屏快照、大田样本与推演边界修正
- */
 @Validated
 @RestController
 @Tag(name = "区域气象", description = "城市/区县检索、实况与历史、未来预报置信区间、7 日逐日、推演边界修正")

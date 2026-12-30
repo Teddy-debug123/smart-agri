@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 操作审计记录
- */
 @Data
 @TableName("t_operation_audit")
 public class OperationAudit {

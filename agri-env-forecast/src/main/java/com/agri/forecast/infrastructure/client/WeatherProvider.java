@@ -11,9 +11,6 @@ import org.springframework.web.client.RestTemplate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 外部气象源适配：不可用/未配置时返回空 Map，推演自动降级为本地趋势外推
- */
 @Slf4j
 @Component
 public class WeatherProvider {

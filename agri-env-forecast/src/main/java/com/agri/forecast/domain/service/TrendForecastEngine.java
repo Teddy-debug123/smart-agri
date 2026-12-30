@@ -13,11 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 温室环境趋势推演模型：
- * 历史均值基线 + 日变化正弦/日照曲线 + 一阶趋势外推 + 外部气象修正；
- * 输出 6/12/24h 逐点曲线、置信区间与置信度标签；气象源中断时降级为纯本地趋势外推。
- */
 @Slf4j
 @Service
 public class TrendForecastEngine {
@@ -33,11 +28,6 @@ public class TrendForecastEngine {
         this.properties = properties;
     }
 
-    /**
-     * @param history  历史样本（按指标分组前）
-     * @param anchor   推演起点（最新采集时刻）
-     * @param weather  外部气象修正（可为空 Map，表示降级）
-     */
     public ForecastOutcome forecast(List<SamplePoint> history, LocalDateTime anchor, int horizonHours,
                                    Map<String, Double> weather, boolean greenhouse) {
         ForecastOutcome outcome = new ForecastOutcome();
@@ -118,9 +108,6 @@ public class TrendForecastEngine {
         return points;
     }
 
-    /**
-     * 日变化曲线：温度峰值 14:00、湿度反向、光照日照正弦、土壤水分缓慢下降
-     */
     private double diurnal(String code, LocalDateTime t, double amp) {
         int hour = t.getHour();
         switch (code) {

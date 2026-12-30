@@ -10,9 +10,6 @@ import javax.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Sentinel 流控规则初始化
- */
 @Slf4j
 @Configuration
 public class SentinelRuleConfig {

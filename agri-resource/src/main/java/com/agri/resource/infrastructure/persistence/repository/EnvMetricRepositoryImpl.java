@@ -12,9 +12,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 环境指标仓储实现
- */
 @Repository
 public class EnvMetricRepositoryImpl implements EnvMetricRepository {
 

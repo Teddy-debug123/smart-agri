@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import PageHead from '../components/PageHead.vue';
 import StatCard from '../components/StatCard.vue';
 import Icon from '../components/Icon.vue';
+import ShipDialog from '../components/ShipDialog.vue';
 import * as api from '../api';
 import { auth } from '../store/auth';
 import { useToast } from '../composables/useToast';
@@ -21,15 +22,20 @@ const loading = ref(true);
 const qty = reactive({});
 const orderingId = ref(null);
 const addingId = ref(null);
+const shipOpen = ref(false);
+const shipTarget = ref(null);
+const shipping = ref(false);
 let orderSeq = 0;
 
 const buyerId = computed(() => auth.user?.id);
 const orderStatusText = { 0: '待处理', 1: '已完成', 2: '已取消' };
 const orderStatusTone = { 0: 'warn', 1: 'ok', 2: 'muted' };
 
-const totalSales = computed(() => Number(summary.value.salesAmount || 0));
+const totalSales = computed(() => Number(summary.value.salesAmount || 0)); // 已付款销售额
+const pendingAmount = computed(() => Number(summary.value.pendingAmount || 0)); // 待收款
+const paidOrderCount = computed(() => Number(summary.value.paidOrderCount || 0));
 const orderCount = computed(() => Number(summary.value.orderCount || 0));
-const avgOrder = computed(() => (orderCount.value ? totalSales.value / orderCount.value : 0));
+const avgOrder = computed(() => (paidOrderCount.value ? totalSales.value / paidOrderCount.value : 0));
 const lowStock = computed(() => products.value.filter((p) => Number(p.stock) <= 20).length);
 const cartCount = computed(() => Number(cart.value.totalQuantity || 0));
 
@@ -111,24 +117,43 @@ function setQty(p, e) {
 
 async function buy(p) {
   if (orderingId.value) return;
-  const quantity = Math.max(1, Math.min(Number(p.stock || 1), Number(qty[p.id]) || 1));
   if (Number(p.stock) <= 0) return toast('该商品暂时缺货', 'warn');
+  const quantity = Math.max(1, Math.min(Number(p.stock || 1), Number(qty[p.id]) || 1));
+  shipTarget.value = { product: p, quantity };
+  shipOpen.value = true;
+}
+
+/** 收货信息弹窗确认后真正下单 */
+async function confirmShip(receiver) {
+  const target = shipTarget.value;
+  if (!target) return;
+  shipping.value = true;
+  try {
+    const ok = await submitOrder(target.product, target.quantity, receiver);
+    if (ok) shipOpen.value = false;
+  } finally {
+    shipping.value = false;
+  }
+}
+
+async function submitOrder(p, quantity, receiver) {
+  if (orderingId.value) return false;
   orderingId.value = p.id;
   orderSeq++;
   try {
     const order = await trackTask(
       {
         title: `提交订单 · ${p.name} × ${quantity}`,
-        subtitle: `agri-market · 单价 ¥${fmtNum(p.price, 2)}`,
+        subtitle: `agri-market · 单价 ¥${fmtNum(p.price, 2)} · 收件人 ${receiver.name}`,
         service: 'agri-market',
         kind: 'market',
         route: '/market',
         steps: ['agri-market · 校验库存与价格', 'agri-market · 生成订单并扣减库存', '本地 · 刷新订单与经营数据'],
-        completeMessage: `订单 ${order?.orderNo || ''} 创建成功`
+        completeMessage: (res) => `订单 ${res?.orderNo || ''} 创建成功`
       },
       async ({ update }) => {
         update(30);
-        const res = await api.createOrder(p.id, quantity);
+        const res = await api.createOrder(p.id, quantity, undefined, receiver);
         update(72);
         await loadAll(false);
         update(92);
@@ -137,8 +162,10 @@ async function buy(p) {
       }
     );
     toast(`下单成功：${p.name} × ${quantity}，订单号 ${order?.orderNo || '—'}`, 'success');
+    return true;
   } catch (e) {
     toast('下单失败：' + e.message, 'error');
+    return false;
   } finally {
     orderingId.value = null;
   }
@@ -156,16 +183,29 @@ function coverTone(p, i) {
 
 /** 商品实拍图：按品名匹配 public/goods 下的照片，匹配不上继续用汉字封面兜底 */
 const PHOTO_RULES = [
-  { re: /种子|种苗|苗/, src: '/goods/cucumber-seeds.jpg' },
-  { re: /脆片|果干|苹果干/, src: '/goods/apple-chips.jpg' },
-  { re: /礼盒|礼包/, src: '/goods/tomato-gift.jpg' },
-  { re: /小番茄|樱桃番茄|圣女果/, src: '/goods/tomato-cherry.jpg' },
-  { re: /番茄|西红柿/, src: '/goods/tomato-provence.jpg' },
-  { re: /生菜|莴苣|叶菜/, src: '/goods/lettuce.jpg' },
-  { re: /黄瓜/, src: '/goods/cucumber-fresh.jpg' },
-  { re: /苹果/, src: '/goods/apple-fuji.jpg' }
+  { re: /玉米/, src: '/goods/corn-seed.jpg' },
+  { re: /小麦|麦种/, src: '/goods/wheat-seed.jpg' },
+  { re: /黄瓜/, src: '/goods/cucumber-seeds.jpg' },
+  { re: /种子|种苗|种籽/, src: '/goods/cucumber-seeds.jpg' },
+  { re: /滴灌|滴管|微喷/, src: '/goods/drip-tape.jpg' },
+  { re: /喷雾|打药/, src: '/goods/sprayer.jpg' },
+  { re: /推车|独轮|斗车/, src: '/goods/wheelbarrow.jpg' },
+  { re: /锹|铲/, src: '/goods/spade.jpg' },
+  { re: /锄/, src: '/goods/hoe.jpg' }
 ];
 const brokenPhotos = reactive(new Set());
+
+/** 品类：农具 / 种子 / 农资，用于封面与卡片上的标签 */
+const KINDS = [
+  { re: /种子|种苗|种籽|麦种/, label: '种子农资' },
+  { re: /锄|锹|铲|镐|镰|剪|锯/, label: '农具器械' },
+  { re: /喷雾|打药|推车|独轮|滴灌|滴管|微喷|水泵|棚膜|地膜/, label: '农资装备' },
+  { re: /肥|有机肥|复合肥/, label: '肥料农资' }
+];
+function kindOf(p) {
+  const hit = KINDS.find((k) => k.re.test(p?.name || ''));
+  return hit ? hit.label : '农资商品';
+}
 
 /** key 用来记住哪些图加载失败，失败就退回汉字封面 */
 function photoFor(name, key) {
@@ -177,6 +217,16 @@ function photoOf(p) {
   return photoFor(p?.name, p?.id);
 }
 
+const shipAmount = computed(() => {
+  const t = shipTarget.value;
+  return t ? Number(t.product.price || 0) * Number(t.quantity || 1) : 0;
+});
+const shipLabel = computed(() => {
+  const t = shipTarget.value;
+  if (!t) return '';
+  return `${t.product.name} × ${t.quantity} ${t.product.unit || ''} · 单价 ¥${fmtNum(t.product.price, 2)}`;
+});
+
 onMounted(() => {
   loadAll();
   loadCart();
@@ -186,17 +236,16 @@ onMounted(() => {
 <template>
   <section class="view market-view">
     <PageHead
-      eyebrow="FARM-TO-TABLE MARKET · ORDER FLOW"
+      eyebrow="AGRI-SUPPLY MARKET · ORDER FLOW"
       title="农品商城"
-      desc="agri-market 承载农场直供商品与订单流转；下单、库存扣减与经营汇总在灵动岛中形成同源任务，完成后粒子弥散并刷新经营看板。"
       service="agri-market"
       icon="market"
     >
       <template #meta>
-        <span class="meta-chip"><i class="live-dot"></i>{{ products.length }} 款农场直供在售</span>
+        <span class="meta-chip"><i class="live-dot"></i>{{ products.length }} 款农资在售</span>
         <router-link class="meta-chip" to="/cart"><Icon name="market" :size="13" />购物车 {{ cartCount }} 件</router-link>
         <router-link class="meta-chip" to="/orders"><Icon name="box" :size="13" />我的订单 {{ orders.length }} 单</router-link>
-        <span class="meta-chip"><Icon name="money" :size="13" />累计销售 ¥{{ fmtNum(totalSales, 2) }}</span>
+        <span class="meta-chip"><Icon name="money" :size="13" />已付款销售 ¥{{ fmtNum(totalSales, 2) }}</span>
       </template>
       <template #actions>
         <button type="button" class="btn ghost" @click="refresh"><Icon name="refresh" :size="15" />同步商城数据</button>
@@ -206,8 +255,8 @@ onMounted(() => {
     <div class="cards cards-4">
       <StatCard label="在售商品" icon="box" :value="products.length" unit="款" :sub="`${lowStock} 款库存低于 20 件`" :delay="0" />
       <StatCard label="累计订单" icon="market" tone="blue" :value="orderCount" unit="单" :sub="`当前账号订单 ${orders.length} 单`" :delay="50" />
-      <StatCard label="累计销售额" icon="money" tone="rose" :value="fmtNum(totalSales, 2)" unit="元" :sub="`热销 TOP：${summary.hotProducts?.[0]?.name || '—'}`" :delay="100" />
-      <StatCard label="平均客单价" icon="gauge" tone="amber" :value="fmtNum(avgOrder, 2)" unit="元" :sub="`累计销售 ${orderCount} 单测算`" :delay="150" />
+      <StatCard label="累计销售额" icon="money" tone="rose" :value="fmtNum(totalSales, 2)" unit="元" :sub="`已付款 ${paidOrderCount} 单 · 待收款 ¥${fmtNum(pendingAmount, 2)}`" :delay="100" />
+      <StatCard label="平均客单价" icon="gauge" tone="amber" :value="fmtNum(avgOrder, 2)" unit="元" :sub="`按已付款 ${paidOrderCount} 单测算`" :delay="150" />
     </div>
 
     <div class="market-grid">
@@ -230,7 +279,7 @@ onMounted(() => {
             />
             <span class="pc-cover-pattern" aria-hidden="true"></span>
             <span class="pc-cover-char">{{ coverChar(p) }}</span>
-            <span class="pc-cover-tag"><Icon name="leaf" :size="12" /> 农场直供</span>
+            <span class="pc-cover-tag"><Icon name="box" :size="12" /> 农资直供</span>
             <span class="pc-cover-stock" :class="{ low: Number(p.stock) <= 20 }">库存 {{ p.stock }} {{ p.unit }}</span>
           </div>
           <div class="product-body">
@@ -238,10 +287,10 @@ onMounted(() => {
               <h4>{{ p.name }}</h4>
               <span class="pb-id">#{{ p.id }}</span>
             </div>
-            <p class="pb-desc">{{ p.description || '来自数字农业基地的当季直供农品。' }}</p>
+            <p class="pb-desc">{{ p.description || '面向农户的农具、种子与田间装备直供。' }}</p>
             <div class="pb-meta">
-              <span><Icon name="layers" :size="12" />地块 #{{ p.farmId }}</span>
-              <span><Icon name="history" :size="12" />批次 #{{ p.batchId ?? '—' }}</span>
+              <span><Icon name="layers" :size="12" />{{ kindOf(p) }}</span>
+              <span><Icon name="box" :size="12" />厂家直发</span>
             </div>
             <div class="pb-buy">
               <div class="pb-price">
@@ -282,7 +331,7 @@ onMounted(() => {
         </article>
         <div v-if="!products.length && !loading" class="empty-state span-all">
           <Icon name="market" :size="26" />
-          <p>暂无可售农品</p>
+          <p>暂无可售农资</p>
         </div>
       </div>
 
@@ -330,7 +379,7 @@ onMounted(() => {
             </article>
             <div v-if="!orders.length" class="empty-state small">
               <Icon name="box" :size="22" />
-              <p>还没有订单，挑一件当季农品试试。</p>
+              <p>还没有订单，挑一件农资试试。</p>
             </div>
           </div>
         </div>
@@ -338,8 +387,8 @@ onMounted(() => {
         <div class="panel hot-panel" v-spring-reveal="{ delay: 160, y: 16 }">
           <div class="panel-head">
             <div>
-              <h3>热销农品 TOP</h3>
-              <p>按成交额排序的当季单品。</p>
+              <h3>热销农资 TOP</h3>
+              <p>按成交额排序的在售农资。</p>
             </div>
           </div>
           <ol class="hot-list">
@@ -357,5 +406,15 @@ onMounted(() => {
         </div>
       </aside>
     </div>
+
+    <ShipDialog
+      :open="shipOpen"
+      :amount="shipAmount"
+      :count="shipTarget ? 1 : 0"
+      :item-label="shipLabel"
+      :submitting="shipping"
+      @confirm="confirmShip"
+      @close="shipOpen = false"
+    />
   </section>
 </template>

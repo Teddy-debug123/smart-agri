@@ -11,9 +11,6 @@ import org.springframework.amqp.core.TopicExchange;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * RabbitMQ 拓扑：订阅资源域环境时序事件，发布胁迫域事件
- */
 @Configuration
 public class RabbitConfig {
 

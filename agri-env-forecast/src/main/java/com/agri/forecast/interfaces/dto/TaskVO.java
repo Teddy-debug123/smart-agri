@@ -8,9 +8,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 推演任务视图：任务状态 + 逐点曲线 + 预胁迫窗口 + 三套预案
- */
 @Data
 @Schema(description = "推演任务结果")
 public class TaskVO {

@@ -1,8 +1,5 @@
 package com.agri.stress.domain.model;
 
-/**
- * 根因溯源：自然天气导致 / 调控设备未动作 / 两者叠加 / 未知
- */
 public enum RootCause {
 
     NATURAL_WEATHER("自然天气"),

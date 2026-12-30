@@ -5,11 +5,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
-/**
- * 异步评估线程池
- */
 @Configuration
-public class AsyncConfig {
+public class SuitabilityAsyncConfig {
 
     @Bean("suitabilityExecutor")
     public ThreadPoolTaskExecutor suitabilityExecutor() {

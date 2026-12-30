@@ -8,11 +8,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 极简 JWT 工具，密钥长度 35 字节，满足 HS256 要求
- * - access token：携带 userId / username / role / jti / typ=access
- * - refresh token：仅携带 userId / jti / typ=refresh，由 agri-user 会话表校验
- */
 public class JwtUtil {
 
     private static final byte[] KEY = "smart-agri-jwt-secret-key-2026-0712".getBytes(StandardCharsets.UTF_8);
@@ -38,9 +33,6 @@ public class JwtUtil {
         return jwt.setKey(KEY).sign();
     }
 
-    /**
-     * 校验签名与有效期，返回载荷；失败返回 null
-     */
     public static Map<String, Object> verify(String token) {
         if (token == null || token.isEmpty()) {
             return null;

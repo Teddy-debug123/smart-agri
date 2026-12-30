@@ -12,9 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/**
- * 定时预推演：按配置频率为温室地块生成 24h 推演与调控预案
- */
 @Slf4j
 @Component
 public class ForecastScheduledJob {

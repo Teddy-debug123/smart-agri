@@ -21,9 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
-/**
- * 土壤基础元数据命令服务
- */
 @Service
 public class SoilProfileCommandService {
 
@@ -71,7 +68,7 @@ public class SoilProfileCommandService {
         existing.setTraceId(MDC.get("traceId"));
         existing.setUpdateTime(LocalDateTime.now());
         int expected = existing.getVersion() == null ? 1 : existing.getVersion();
-        // version 由乐观锁 SQL 自增，避免实体赋值与 setSql 重复
+
         existing.setVersion(null);
         int rows = soilMapper.update(existing, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<SoilProfile>()
                 .eq(SoilProfile::getId, id)

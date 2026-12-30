@@ -12,9 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * agri-resource 降级：时序不可用时返回降级错误码，由诊断流程切换传统阈值模式
- */
 @Slf4j
 @Component
 public class ResourceSeriesClientFallback implements FallbackFactory<ResourceSeriesClient> {

@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 命令幂等记录（Idempotency-Key）
- */
 @Data
 @TableName("t_idempotent_record")
 public class IdempotentRecord {

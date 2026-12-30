@@ -13,9 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * 适宜性域事件发布器：发布评估完成/风险预警事件（标准信封 + 持久化消息）
- */
 @Slf4j
 @Component
 public class EventPublisher {
@@ -44,7 +41,7 @@ public class EventPublisher {
             rabbitTemplate.send(EventTypes.EXCHANGE, eventType, message);
             log.info("适宜性事件已发布 eventId={}, type={}", event.getEventId(), eventType);
         } catch (Exception e) {
-            // 回写绑定已通过 Feign 完成，事件发布失败仅记录告警，不阻断评估主流程
+
             log.error("适宜性事件发布失败 type={}, err={}", eventType, e.getMessage());
         }
         return event.getEventId();

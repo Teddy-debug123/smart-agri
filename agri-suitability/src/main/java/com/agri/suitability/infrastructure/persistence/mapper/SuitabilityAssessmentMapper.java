@@ -7,9 +7,6 @@ import org.apache.ibatis.annotations.Select;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 适宜性评估 Mapper
- */
 public interface SuitabilityAssessmentMapper extends BaseMapper<SuitabilityAssessment> {
 
     @Select("SELECT COUNT(*) AS total, COUNT(DISTINCT parcel_id) AS covered_parcels, " +

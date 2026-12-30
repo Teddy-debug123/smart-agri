@@ -11,9 +11,6 @@ import javax.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 限流规则初始化：核心写链路按资源名限流（支持 Nacos 配置覆盖阈值）
- */
 @Slf4j
 @Configuration
 public class SentinelRuleConfig {

@@ -17,9 +17,6 @@ import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
-/**
- * 操作审计切面：统一落库操作人、链路ID、耗时、入参摘要与结果
- */
 @Slf4j
 @Aspect
 @Component
@@ -59,7 +56,7 @@ public class OperationAuditAspect {
                 audit.setCreateTime(LocalDateTime.now());
                 auditMapper.insert(audit);
             } catch (Exception e) {
-                // 审计失败不影响主链路
+
                 log.warn("操作审计落库失败: {}", e.getMessage());
             }
         }

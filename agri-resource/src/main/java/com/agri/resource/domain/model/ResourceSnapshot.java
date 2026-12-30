@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 资源基线数据快照实体（数据快照表）
- */
 @Data
 @TableName("t_resource_snapshot")
 public class ResourceSnapshot {

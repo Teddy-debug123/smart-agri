@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 指标元数据定义（统一口径、有效范围校验）
- */
 @Data
 @TableName("t_metric_definition")
 public class MetricDefinition {

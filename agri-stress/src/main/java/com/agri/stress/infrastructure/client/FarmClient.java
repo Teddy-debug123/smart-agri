@@ -9,9 +9,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
-/**
- * 远程调用 agri-farm：读取地块、作物品种、当前生育期
- */
 @FeignClient(name = "agri-farm", fallbackFactory = FarmClientFallback.class)
 public interface FarmClient {
 

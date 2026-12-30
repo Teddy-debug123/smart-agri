@@ -8,9 +8,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * OAuth state 防重放仓库：一次性校验、10 分钟过期、按发起方绑定当前账号
- */
 @Component
 public class OAuthStateStore {
 

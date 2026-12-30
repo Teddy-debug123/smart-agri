@@ -20,9 +20,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 气象查询服务：实况、历史、预报、逐日、快照与大田样本换算
- */
 @Service
 public class MeteoQueryService {
 
@@ -40,7 +37,6 @@ public class MeteoQueryService {
         this.props = properties;
     }
 
-    /** 区域检索：有经纬度时直接回填最近区域，否则按地名模糊匹配 */
     public List<MeteoSpot> resolve(String q, Double lat, Double lon, int limit) {
         if (lat != null && lon != null) {
             List<MeteoSpot> list = new ArrayList<>();
@@ -92,7 +88,6 @@ public class MeteoQueryService {
         return vo;
     }
 
-    /** 逐日气象：按天聚合逐小时合成值，越往后可信度越低 */
     public List<MeteoDailyVO> daily(MeteoSpot spot, int days) {
         int n = Math.max(1, Math.min(days, 10));
         LocalDateTime anchor = LocalDateTime.now();
@@ -159,7 +154,6 @@ public class MeteoQueryService {
         return list;
     }
 
-    /** 首屏快照：实况 + 48h 历史 + 24h 预报 + 7 日 */
     public MeteoSnapshotVO snapshot(MeteoSpot spot, int historyHours, int forecastHours, int days) {
         MeteoSnapshotVO vo = new MeteoSnapshotVO();
         List<WeatherPoint> his = engine.history(spot, LocalDateTime.now(), historyHours <= 0 ? 48 : historyHours);
@@ -219,10 +213,6 @@ public class MeteoQueryService {
         return b;
     }
 
-    /**
-     * 大田样本换算：区域气象 → 四类胁迫指标。
-     * 土壤墒情用简化水量平衡（降水补给 - 辐射与温度驱动的蒸散）推算，因此标注为「推算值」而非传感器真值。
-     */
     public FieldSeriesVO fieldSeries(MeteoSpot spot, int hours) {
         int h = hours <= 0 ? 48 : Math.min(hours, 72);
         List<WeatherPoint> pts = engine.history(spot, LocalDateTime.now(), h);
@@ -289,7 +279,6 @@ public class MeteoQueryService {
         return Math.round(v * f) / f;
     }
 
-    /** 当前时钟整点，供上层统一锚点 */
     public String now() {
         return LocalDateTime.now().format(FMT);
     }

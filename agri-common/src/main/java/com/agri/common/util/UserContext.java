@@ -1,8 +1,5 @@
 package com.agri.common.util;
 
-/**
- * 登录用户上下文（ThreadLocal）
- */
 public class UserContext {
 
     private static final ThreadLocal<Long> USER_ID = new ThreadLocal<>();

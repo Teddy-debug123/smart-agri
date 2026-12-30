@@ -380,7 +380,6 @@ onMounted(async () => {
     <PageHead
       eyebrow="AGRI RESOURCE LEDGER · SINGLE SOURCE OF TRUTH"
       title="农业资源台账"
-      desc="agri-resource 维护地块主数据、土壤与气象基线、资源快照；变更通过版本号与 traceId 全程可追溯，并向 agri-suitability 提供统一评估基线。"
       service="agri-resource"
       icon="layers"
     >

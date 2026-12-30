@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 适宜性风险预警实体（评估聚合内实体）
- */
 @Data
 @TableName("t_suitability_risk")
 public class SuitabilityRisk {

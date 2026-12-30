@@ -5,9 +5,6 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 执行器快照：用于区分「自然天气导致」与「调控设备未动作」
- */
 @Data
 public class DeviceSnapshot {
 

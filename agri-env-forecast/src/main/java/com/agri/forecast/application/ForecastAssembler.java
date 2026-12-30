@@ -16,9 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 推演领域对象 → 视图对象 装配器
- */
 public final class ForecastAssembler {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

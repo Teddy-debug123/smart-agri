@@ -8,9 +8,6 @@ import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 环境指标上报命令（兼容原 /data/report 字段：farmId + metric 中文名）
- */
 @Data
 public class EnvMetricReportRequest {
 

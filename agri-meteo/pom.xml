@@ -50,12 +50,5 @@
         </dependency>
     </dependencies>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-        </plugins>
-    </build>
+    <!-- 已并入 agri-env-forecast：本模块作为普通 jar 依赖，不再独立打包为可执行服务 -->
 </project>

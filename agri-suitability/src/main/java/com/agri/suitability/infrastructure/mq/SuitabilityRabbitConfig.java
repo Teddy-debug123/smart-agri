@@ -11,24 +11,11 @@ import org.springframework.amqp.core.TopicExchange;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * RabbitMQ 领域事件拓扑：监听 resource.parcel.updated / resource.env.updated 触发自动重算
- */
 @Configuration
-public class RabbitConfig {
+public class SuitabilityRabbitConfig {
 
     public static final String RESOURCE_EVENT_QUEUE = "agri.suitability.resource.queue";
     public static final String RESOURCE_EVENT_DLQ = "agri.suitability.resource.dlq";
-
-    @Bean
-    public TopicExchange agriDomainExchange() {
-        return ExchangeBuilder.topicExchange(EventTypes.EXCHANGE).durable(true).build();
-    }
-
-    @Bean
-    public DirectExchange agriDomainDlx() {
-        return ExchangeBuilder.directExchange(EventTypes.DLX).durable(true).build();
-    }
 
     @Bean
     public Queue suitabilityResourceQueue() {

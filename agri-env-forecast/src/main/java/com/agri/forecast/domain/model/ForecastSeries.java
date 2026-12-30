@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 逐点推演序列（含置信区间与来源）
- */
 @Data
 @TableName("t_forecast_series")
 public class ForecastSeries {
@@ -24,6 +21,6 @@ public class ForecastSeries {
     private BigDecimal lowerBound;
     private BigDecimal upperBound;
     private String confidence;
-    /** LOCAL_TREND / WEATHER_API / DIURNAL */
+
     private String source;
 }

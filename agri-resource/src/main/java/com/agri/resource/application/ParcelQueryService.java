@@ -23,9 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 地块台账查询服务（读侧，CQRS Query）
- */
 @Service
 public class ParcelQueryService {
 

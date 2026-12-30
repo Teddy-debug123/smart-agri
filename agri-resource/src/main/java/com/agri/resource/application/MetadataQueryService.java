@@ -21,9 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 土壤/气象/指标元数据查询服务（读侧）
- */
 @Service
 public class MetadataQueryService {
 

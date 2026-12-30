@@ -24,9 +24,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 跨服务上下文聚合：agri-farm 作物/生育期、agri-device 执行器、agri-resource 时序
- */
 @Slf4j
 @Service
 public class StressContextService {
@@ -43,9 +40,6 @@ public class StressContextService {
         this.deviceClient = deviceClient;
     }
 
-    /**
-     * 解析地块上下文；上游不可用时使用保守默认值，保证诊断可降级运行
-     */
     public ParcelContext resolve(Long parcelId, String cropOverride, String stageOverride) {
         ParcelContext ctx = new ParcelContext();
         ctx.setParcelId(parcelId);
@@ -73,9 +67,6 @@ public class StressContextService {
         return ctx;
     }
 
-    /**
-     * 依据最近一次种植批次推断生育期
-     */
     private String inferStage(Long parcelId) {
         try {
             R<List<BatchInfo>> resp = farmClient.batches(parcelId);
@@ -131,9 +122,6 @@ public class StressContextService {
         return snapshot;
     }
 
-    /**
-     * 拉取时间窗口内的多通道时序
-     */
     public List<MetricSample> series(Long parcelId, LocalDateTime start, LocalDateTime end) {
         List<MetricSample> list = new ArrayList<>();
         try {
@@ -154,9 +142,6 @@ public class StressContextService {
         return list;
     }
 
-    /**
-     * 最新采集时刻：作为实时诊断窗口与预报起点的锚点
-     */
     public LocalDateTime latestAnchor(Long parcelId) {
         try {
             ApiResponse<List<EnvMetricDTO>> resp = resourceClient.latest(parcelId);
@@ -173,9 +158,6 @@ public class StressContextService {
         return LocalDateTime.now();
     }
 
-    /**
-     * 胁迫事件快照回写 agri-resource，绑定原始时序主键区间
-     */
     public void bindSnapshot(Long parcelId, String diagnosisNo, String level, LocalDateTime start,
                              LocalDateTime end, Long idStart, Long idEnd, int sampleCount) {
         Map<String, Object> body = new LinkedHashMap<>();

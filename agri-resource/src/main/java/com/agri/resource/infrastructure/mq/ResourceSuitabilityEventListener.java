@@ -15,9 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * 消费 agri-suitability 评估结果事件：与 Feign 回写互为兜底，基于 eventId 幂等
- */
 @Slf4j
 @Component
 public class ResourceSuitabilityEventListener {

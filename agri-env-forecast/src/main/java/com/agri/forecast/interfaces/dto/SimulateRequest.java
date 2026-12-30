@@ -7,9 +7,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 沙盒推演请求：用户自定义地区 / 时间段 / 数值序列，直接跑趋势推演模型，不落库、不依赖真实设备
- */
 @Data
 @Schema(description = "沙盒推演请求（不落库，结果仅供演示）")
 public class SimulateRequest {

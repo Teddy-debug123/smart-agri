@@ -7,13 +7,13 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: 192.168.228.128:8848
     gateway:
-      # 不做按服务名的默认路径代理，只用下面显式声明的路由
+      # 涓嶅仛鎸夋湇鍔″悕鐨勯粯璁よ矾寰勪唬鐞嗭紝鍙敤涓嬮潰鏄惧紡澹版槑鐨勮矾鐢?
       discovery:
         locator:
           enabled: false
-      # 统一跨域：前端只访问网关，跨域在网关这一层处理
+      # 缁熶竴璺ㄥ煙锛氬墠绔彧璁块棶缃戝叧锛岃法鍩熷湪缃戝叧杩欎竴灞傚鐞?
       globalcors:
         add-to-simple-url-handler-mapping: true
         cors-configurations:
@@ -24,7 +24,7 @@ spring:
             allowCredentials: true
             maxAge: 3600
       default-filters:
-        # 下游服务自身也带了 CORS 头，去重避免浏览器报 multiple values
+        # 涓嬫父鏈嶅姟鑷韩涔熷甫浜?CORS 澶达紝鍘婚噸閬垮厤娴忚鍣ㄦ姤 multiple values
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
       routes:
         - id: agri-user
@@ -42,10 +42,11 @@ spring:
         - id: agri-resource
           uri: lb://agri-resource
           predicates:
-            # 兼容原 /data/** 契约 + 资源主服务 RESTful 接口（/api/v1/internal/** 不对外暴露）
+            # 鍏煎鍘?/data/** 濂戠害 + 璧勬簮涓绘湇鍔?RESTful 鎺ュ彛锛?api/v1/internal/** 涓嶅澶栨毚闇诧級
             - Path=/data/**,/api/v1/parcels/**,/api/v1/soil-profiles/**,/api/v1/weather-observations/**,/api/v1/env-metrics/**,/api/v1/metric-definitions/**
         - id: agri-suitability
-          uri: lb://agri-suitability
+          # 适宜性评估已并入 agri-resource（路径保持不变，前端无感）
+          uri: lb://agri-resource
           predicates:
             - Path=/api/v1/suitability/**
         - id: agri-stress
@@ -57,7 +58,8 @@ spring:
           predicates:
             - Path=/api/v1/forecast/**
         - id: agri-meteo
-          uri: lb://agri-meteo
+          # 区域气象已并入 agri-env-forecast（路径保持不变，前端无感）
+          uri: lb://agri-env-forecast
           predicates:
             - Path=/api/v1/meteo/**
         - id: agri-alert

@@ -14,10 +14,6 @@ import javax.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * QQ / 微信 OAuth2.0 授权登录、绑定与解绑
- * 回调接口独立隔离：GET 供浏览器重定向回调（返回 postMessage 页面），POST 供前端直接交换
- */
 @RestController
 @RequestMapping("/users/oauth")
 public class OAuthController {
@@ -50,7 +46,6 @@ public class OAuthController {
         return R.ok(oauthService.authorize(provider, userId));
     }
 
-    /** 浏览器重定向回调：返回一个向父窗口 / 打开者 postMessage 的极简页面 */
     @GetMapping(value = "/{provider}/callback", produces = MediaType.TEXT_HTML_VALUE)
     public String callbackPage(@PathVariable("provider") String provider,
                                @RequestParam(value = "code", required = false) String code,
@@ -69,7 +64,6 @@ public class OAuthController {
         return page(payload);
     }
 
-    /** 前端直接交换（微信扫码 iframe 场景也可用） */
     @PostMapping("/{provider}/callback")
     public R<Map<String, Object>> callback(@PathVariable("provider") String provider,
                                            @RequestBody Map<String, String> body) {
@@ -87,7 +81,7 @@ public class OAuthController {
             try {
                 return Long.valueOf(header);
             } catch (NumberFormatException ignore) {
-                // fallthrough
+
             }
         }
         String auth = request.getHeader("Authorization");

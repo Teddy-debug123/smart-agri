@@ -650,16 +650,16 @@ CREATE TABLE t_product (
   status TINYINT DEFAULT 1 COMMENT '1-上架 0-下架',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
   KEY idx_farm (farm_id)
-) COMMENT '农产品表';
+) COMMENT '农资商品表';
 INSERT INTO t_product(farm_id,batch_id,name,price,unit,stock,description,status,create_time) VALUES
-(1,1,'普罗旺斯番茄',6.50,'斤',800,'1号智能温室无土栽培，现摘现发，沙瓤多汁',1,'2026-11-02 09:00:00'),
-(1,1,'番茄精品礼盒',45.00,'箱',120,'5斤装礼盒，适合送礼',1,'2026-11-02 09:10:00'),
-(2,2,'水果黄瓜',4.20,'斤',600,'2号露地菜田，脆嫩清甜',1,'2026-11-05 09:00:00'),
-(3,3,'有机生菜',3.80,'斤',500,'东区大棚水肥一体化种植，无农残检测合格',1,'2026-11-08 09:00:00'),
-(4,4,'红富士苹果',5.60,'斤',2000,'平度大泽山产区，糖度 15 以上',1,'2026-11-10 09:00:00'),
-(4,NULL,'苹果脆片',18.00,'袋',300,'低温烘干，无添加蔗糖',1,'2026-11-12 09:00:00'),
-(1,1,'水培小番茄',9.90,'斤',200,'樱桃小番茄，酸甜适口',1,'2026-11-15 09:00:00'),
-(2,2,'黄瓜种子礼包',12.00,'份',150,'津优35 品种，家庭种植装',1,'2026-11-18 09:00:00');
+(1,NULL,'锰钢锄头',45.00,'把',120,'65Mn 锰钢锻造，锄草松土不卷刃，配 1.2m 槐木柄',1,'2026-11-02 09:00:00'),
+(1,NULL,'加厚铁锹',58.00,'把',96,'60 锰钢方锹头，1.4m 木柄，挖土清粪都稳',1,'2026-11-03 09:00:00'),
+(1,NULL,'背负式电动喷雾器',228.00,'台',40,'16L 药箱，锂电池双泵，果园大棚打药省力',1,'2026-11-05 09:00:00'),
+(1,NULL,'农用独轮推车',198.00,'辆',28,'加厚斗身，实心胎过畦不压苗，载重 150kg',1,'2026-11-08 09:00:00'),
+(1,NULL,'内镶贴片滴灌带',120.00,'卷',66,'16mm 贴片间距 30cm，一卷 300m，水肥一体省水 40%',1,'2026-11-10 09:00:00'),
+(1,NULL,'郑单958玉米种',32.00,'袋',260,'国审品种，耐密抗倒，每亩用种 4kg',1,'2026-11-12 09:00:00'),
+(1,NULL,'济麦22小麦种',165.00,'袋',88,'25kg 装，山东农科院选育，抗寒抗倒，黄淮海主推',1,'2026-11-15 09:00:00'),
+(1,NULL,'津优35黄瓜种',12.00,'袋',150,'耐低温弱光，瓜条顺直，日光温室主栽品种',1,'2026-11-18 09:00:00');
 DROP TABLE IF EXISTS t_order;
 CREATE TABLE t_order (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -668,9 +668,13 @@ CREATE TABLE t_order (
   product_name VARCHAR(80),
   buyer_id BIGINT,
   buyer_name VARCHAR(50),
+  receiver_name VARCHAR(50) NULL COMMENT '收件人',
+  receiver_phone VARCHAR(20) NULL COMMENT '收件人手机号',
+  receiver_address VARCHAR(255) NULL COMMENT '收货地址',
   quantity INT,
   amount DECIMAL(12,2),
   status TINYINT DEFAULT 0 COMMENT '0-待付款 1-已付款 2-已发货 3-已完成',
+  pay_method VARCHAR(20) NULL COMMENT '付款方式 ALIPAY/WECHAT',
   request_no VARCHAR(64) NULL COMMENT '幂等键，唯一索引保证同一请求只落一单',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uk_request_no (request_no),
@@ -686,8 +690,8 @@ CREATE TABLE t_cart (
   update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uk_buyer_product (buyer_id, product_id)
 ) COMMENT '购物车表：一个买家 + 一个商品只有一条';
-INSERT INTO t_order(order_no,product_id,product_name,buyer_id,buyer_name,quantity,amount,status,create_time) VALUES
-('AG20261201001',1,'普罗旺斯番茄',2,'李秀兰',20,130.00,3,'2026-12-01 10:20:00'),
-('AG20261205002',3,'水果黄瓜',3,'王海涛',15,63.00,2,'2026-12-05 14:10:00'),
-('AG20261210003',5,'红富士苹果',1,'张建国',30,168.00,1,'2026-12-10 09:35:00'),
-('AG20261218004',4,'有机生菜',3,'王海涛',10,38.00,0,'2026-12-18 16:05:00');
+INSERT INTO t_order(order_no,product_id,product_name,buyer_id,buyer_name,receiver_name,receiver_phone,receiver_address,quantity,amount,status,pay_method,create_time) VALUES
+('AG20261201001',1,'锰钢锄头',2,'李秀兰','李秀兰','13853210011','山东省青岛市平度市南村镇李家村 12 号',2,90.00,3,NULL,'2026-12-01 10:20:00'),
+('AG20261205002',3,'背负式电动喷雾器',3,'王海涛','王海涛','13953210022','山东省青岛市莱西市姜山镇王家村 8 号',1,228.00,2,NULL,'2026-12-05 14:10:00'),
+('AG20261210003',6,'郑单958玉米种',1,'张建国','张建国','13753210033','山东省青岛市即墨区段泊岚镇张家庄 36 号',4,128.00,1,'WECHAT','2026-12-10 09:35:00'),
+('AG20261218004',7,'济麦22小麦种',3,'王海涛','王海涛','13953210022','山东省青岛市莱西市姜山镇王家村 8 号',1,165.00,0,NULL,'2026-12-18 16:05:00');

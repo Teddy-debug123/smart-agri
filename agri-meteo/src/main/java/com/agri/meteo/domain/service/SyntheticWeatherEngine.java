@@ -12,21 +12,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 区域气象合成引擎
- *
- * <p>用「气候区划基准 + 季节正弦 + 日变化正弦 + 多日干湿周期 + 平滑确定性扰动」合成逐小时气象序列。
- * 关键性质：同一地区、同一时刻的输出恒定可复现（不随刷新跳变），因此可以当作稳定的「气象边界」被推演与胁迫模型反复消费；
- * 未来时段在真值上叠加随预报时效增长的区间，形成预报置信带。</p>
- *
- * <p>该引擎是内置的离线气象源，输出统一带 {@link Confidence} 标注：历史=权威实况、短期预报=商业预报、
- * 超出时效=缓存兜底。接入真实气象 API 时只需替换本引擎，上层接口与标注语义不变。</p>
- */
 @Component
 public class SyntheticWeatherEngine {
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    /** 合成时间原点：保证跨进程、跨天连续可复现 */
+
     private static final long EPOCH_HOURS_BASE = 1751040000L;
 
     private final MeteoProperties props;
@@ -35,7 +25,6 @@ public class SyntheticWeatherEngine {
         this.props = properties;
     }
 
-    /** 历史实况序列（含锚点整点），可信度=权威实况 */
     public List<WeatherPoint> history(MeteoSpot spot, LocalDateTime anchor, int hours) {
         int h = clamp(hours, 1, props.getHistoryHours());
         List<WeatherPoint> list = new ArrayList<>();
@@ -51,7 +40,6 @@ public class SyntheticWeatherEngine {
         return list;
     }
 
-    /** 未来预报序列（锚点之后 1h 起），按预报时效切换商业预报 / 缓存兜底并给出置信区间 */
     public List<WeatherPoint> forecast(MeteoSpot spot, LocalDateTime anchor, int hours) {
         int h = clamp(hours, 1, props.getForecastHours());
         List<WeatherPoint> list = new ArrayList<>();
@@ -63,7 +51,7 @@ public class SyntheticWeatherEngine {
             p.setConfidence(c.name());
             p.setConfidenceLabel(c.getLabel());
             p.setSource(c.getSource());
-            // 区间随预报时效、云量与降水概率扩大；缓存兜底档再放宽 1.8 倍
+
             double spread = (0.5 + 0.085 * i + p.getCloud() / 100.0 * 0.7 + p.getPrecipProb() * 0.01)
                     * (c == Confidence.CACHE ? 1.8 : 1.0);
             p.setLowerBound(round1(p.getTemp() - spread));
@@ -73,7 +61,6 @@ public class SyntheticWeatherEngine {
         return list;
     }
 
-    /** 单点合成：所有接口共用同一套物理关系，保证时序连续、不同窗口拼接无跳变 */
     public WeatherPoint point(MeteoSpot spot, LocalDateTime t) {
         ClimateZone z = ClimateZone.valueOf(spot.getZone());
         long epochHour = epochHour(t);
@@ -82,10 +69,9 @@ public class SyntheticWeatherEngine {
         double doy = t.getDayOfYear();
         double hour = t.getHour() + t.getMinute() / 60.0;
 
-        // 季节与日变化
         double seasonal = Math.sin(2 * Math.PI * (doy - 110) / 365.0);
         double diurnal = Math.sin(2 * Math.PI * (hour - 9) / 24.0);
-        // 多日干湿周期：3.5 天主周期 + 1.3 天次周期，形成连晴/连雨段落
+
         double wet1 = 0.5 + 0.5 * Math.sin(2 * Math.PI * epochHour / 84.0 + phase * 0.7);
         double wet2 = 0.5 + 0.5 * Math.sin(2 * Math.PI * epochHour / 31.0 + phase * 1.9);
         double wetness = clamp(0.6 * wet1 + 0.4 * wet2, 0, 1);
@@ -109,7 +95,6 @@ public class SyntheticWeatherEngine {
         double dirWave = Math.sin(2 * Math.PI * epochHour / 120.0 + phase);
         int windDir = (int) Math.round((225 + 95 * dirWave) % 360);
 
-        // 太阳高度角 → 辐照度 → 紫外线 / 光照
         double decl = Math.toRadians(23.45) * Math.sin(2 * Math.PI * (284 + doy) / 365.0);
         double sinElev = Math.sin(Math.toRadians(spot.getLat())) * Math.sin(decl)
                 + Math.cos(Math.toRadians(spot.getLat())) * Math.cos(decl)
@@ -143,9 +128,6 @@ public class SyntheticWeatherEngine {
         return p;
     }
 
-    // ---------- 物理小工具 ----------
-
-    /** Magnus 公式露点 */
     private double dewPoint(double temp, double humidity) {
         double rh = clamp(humidity, 1, 100) / 100.0;
         double a = 17.27;
@@ -175,10 +157,6 @@ public class SyntheticWeatherEngine {
         return EPOCH_HOURS_BASE + days * 24 + t.getHour();
     }
 
-    /**
-     * 平滑确定性扰动：三条不可通约频率的正弦叠加，随时间连续变化且完全可复现，
-     * 比伪随机数更适合气象曲线（不会出现锯齿跳变）。
-     */
     private double pseudo(long epochHour, int seed) {
         double h = epochHour;
         double v = Math.sin(h * 0.7391 + seed * 1.7)

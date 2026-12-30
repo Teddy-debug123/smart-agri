@@ -7,9 +7,6 @@ import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 气象环境基础元数据命令
- */
 @Data
 public class WeatherObservationRequest {
 

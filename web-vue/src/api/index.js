@@ -136,17 +136,27 @@ export const handleRecord = (id, handler) =>
   });
 export const runCheck = (farmId) =>
   request(`/alerts/check?farmId=${farmId}`, { base: SVC.alert, method: 'POST' });
+export const runDeviceCheck = (farmId) =>
+  request(`/alerts/check-device?farmId=${farmId}`, { base: SVC.alert, method: 'POST' });
+export const runCheckAll = (farmId) =>
+  request(`/alerts/check-all?farmId=${farmId}`, { base: SVC.alert, method: 'POST' });
 
 /* ---------- agri-market :8086 ---------- */
 export const listProducts = () => request('/products', { base: SVC.market });
 export const createProduct = (body) => request('/products', { base: SVC.market, method: 'POST', body });
 
-/** 立即下单：requestId 作为幂等键，同一次点击重发也只会成一单 */
-export const createOrder = (productId, quantity, requestId) =>
+/** 立即下单：requestId 作为幂等键；receiver 为 { name, phone, address }，下单必填 */
+export const createOrder = (productId, quantity, requestId, receiver = {}) =>
   request('/orders', {
     base: SVC.market,
     method: 'POST',
-    body: { productId, quantity },
+    body: {
+      productId,
+      quantity,
+      receiverName: receiver.name,
+      receiverPhone: receiver.phone,
+      receiverAddress: receiver.address
+    },
     headers: requestId ? { 'X-Request-Id': requestId } : undefined
   });
 
@@ -216,12 +226,12 @@ export const meteoAdjustBoundary = (payload) =>
   request('/api/v1/meteo/boundary/adjust', { base: SVC.meteo, method: 'POST', body: payload });
 
 /* ---------- 商城购物车与订单付款 ---------- */
-/** 订单付款：把勾选的待付款订单改成已付款 */
-export const payOrders = (buyerId, orderIds) =>
+/** 订单付款：把勾选的待付款订单改成已付款，payMethod 记录支付宝 / 微信 */
+export const payOrders = (buyerId, orderIds, payMethod) =>
   request(`/orders/pay${buyerId ? `?buyerId=${buyerId}` : ''}`, {
     base: SVC.market,
     method: 'POST',
-    body: { orderIds }
+    body: { orderIds, payMethod }
   });
 
 /* 购物车 */
@@ -246,11 +256,18 @@ export const removeCartItem = (id, buyerId) =>
 export const clearCart = (buyerId) =>
   request(`/cart${buyerId ? `?buyerId=${buyerId}` : ''}`, { base: SVC.market, method: 'DELETE' });
 
-/** 购物车结算：requestId 是整批结算的幂等键；itemIds 传了表示只结算勾选的条目 */
-export const checkoutCart = (buyerId, requestId, itemIds) =>
-  request(`/cart/checkout${buyerId ? `?buyerId=${buyerId}` : ''}`, {
+/** 购物车结算：requestId 是整批结算的幂等键；itemIds 表示只结算勾选的条目，receiver 为收货信息 */
+export const checkoutCart = (buyerId, requestId, itemIds, receiver = {}) => {
+  const body = {
+    receiverName: receiver.name,
+    receiverPhone: receiver.phone,
+    receiverAddress: receiver.address
+  };
+  if (itemIds && itemIds.length) body.itemIds = itemIds;
+  return request(`/cart/checkout${buyerId ? `?buyerId=${buyerId}` : ''}`, {
     base: SVC.market,
     method: 'POST',
     headers: requestId ? { 'X-Request-Id': requestId } : undefined,
-    body: itemIds && itemIds.length ? { itemIds } : undefined
+    body
   });
+};

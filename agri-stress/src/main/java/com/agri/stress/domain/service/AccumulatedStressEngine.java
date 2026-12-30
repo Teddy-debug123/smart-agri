@@ -15,17 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 作物生理累积胁迫模型：
- * 1) 区分瞬时超限（单点越界幅度）与持续累积伤害（累计超限分钟数加权的累积指数）；
- * 2) 识别高温、干旱、强光、弱光、高湿闷棚五类胁迫；
- * 3) 脏数据甄别：越界量程、相邻跳变过大、样本量不足的序列降级为漂移噪声；
- * 4) 根因溯源：自然天气驱动 / 调控设备未动作 / 两者叠加。
- */
 @Service
 public class AccumulatedStressEngine {
 
-    /** 各指标有效量程，用于脏数据甄别 */
     private static final Map<String, double[]> VALID_RANGE = new LinkedHashMap<>();
 
     static {
@@ -142,8 +134,6 @@ public class AccumulatedStressEngine {
         return outcome;
     }
 
-    /* ---------------- 脏数据甄别 ---------------- */
-
     private List<MetricSample> sanitize(List<MetricSample> series) {
         List<MetricSample> clean = new ArrayList<>();
         double[] range = VALID_RANGE.get(series.get(0).getMetricCode());
@@ -158,7 +148,7 @@ public class AccumulatedStressEngine {
                 continue;
             }
             if (prev != null && Math.abs(v - prev) / span > maxJumpRatio) {
-                // 单点跳变视为传感器漂移，直接剔除并保留上一个可信值
+
                 continue;
             }
             clean.add(s);
@@ -166,8 +156,6 @@ public class AccumulatedStressEngine {
         }
         return clean;
     }
-
-    /* ---------------- 单类胁迫计算 ---------------- */
 
     private StressEventResult evaluateType(StressType type, List<MetricSample> series, ResolvedTolerance tolerance) {
         double threshold = tolerance.threshold(type.name());
@@ -239,8 +227,6 @@ public class AccumulatedStressEngine {
         }
         return StressLevel.LOW;
     }
-
-    /* ---------------- 根因溯源 ---------------- */
 
     private RootCause resolveRootCause(StressType type, StressEventResult event, DeviceSnapshot devices,
                                        boolean greenhouse) {

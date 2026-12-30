@@ -25,9 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 适宜性评估查询服务（读侧 CQRS Query）
- */
 @Slf4j
 @Service
 public class AssessmentQueryService {
@@ -94,7 +91,7 @@ public class AssessmentQueryService {
     public ZoningAdviceDTO zoning(Long parcelId) {
         AssessmentDTO latest = latestByParcel(parcelId);
         if (latest == null) {
-            // 尚无评估结果时立即基于最新资源基线评估一次
+
             latest = commandService.evaluate(parcelId, null, "MANUAL", false, null);
         }
         return assembler.toZoning(latest);

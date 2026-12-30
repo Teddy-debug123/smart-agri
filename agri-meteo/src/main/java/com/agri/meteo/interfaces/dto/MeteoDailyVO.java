@@ -3,9 +3,6 @@ package com.agri.meteo.interfaces.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-/**
- * 7 日逐日气象简卡
- */
 @Data
 @Schema(description = "逐日气象")
 public class MeteoDailyVO {

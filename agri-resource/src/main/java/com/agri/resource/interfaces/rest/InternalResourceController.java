@@ -20,9 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 服务间内部接口（不暴露到网关）：供 agri-suitability / agri-stress Feign 拉取基线与回写结果
- */
 @RestController
 @Tag(name = "内部协作接口", description = "供 agri-suitability / agri-stress 拉取资源基线与回写绑定（网关不暴露）")
 @RequestMapping("/api/v1/internal")

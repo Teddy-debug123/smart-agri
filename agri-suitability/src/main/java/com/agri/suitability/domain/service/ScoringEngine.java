@@ -16,12 +16,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 适宜性评分领域引擎（纯计算，无状态）：
- * 1) 解析资源指标（环境传感器优先，土壤/气象元数据兜底，默认值兜底）
- * 2) 对各作物做七维加权评分（最优区间满分，安全区间线性衰减，超安全区间 0 分）
- * 3) 输出维度得分与风险预警
- */
 @Component
 public class ScoringEngine {
 
@@ -30,9 +24,6 @@ public class ScoringEngine {
     private static final BigDecimal SIXTY = new BigDecimal("60");
     private static final BigDecimal ZERO = BigDecimal.ZERO;
 
-    /**
-     * 从资源基线解析评分指标
-     */
     public ResourceIndicators buildIndicators(ParcelBaselineDTO baseline) {
         ResourceIndicators indicators = new ResourceIndicators();
         Map<String, MetricStatDTO> envStats = baseline.getEnvStats() == null
@@ -40,7 +31,6 @@ public class ScoringEngine {
         boolean hasWeather = baseline.getWeatherLatest() != null;
         boolean hasSoil = baseline.getSoilProfile() != null;
 
-        // 温湿度/土壤湿度/CO2/pH 采用最新值反映当前状态，光照采用历史峰值避免夜间为0稀释
         indicators.setTemp(resolve(envLatest(envStats, "TEMP"), hasWeather ? baseline.getWeatherLatest().getTemperature() : null,
                 new BigDecimal("22"), "TEMP", indicators));
         indicators.setHumidity(resolve(envLatest(envStats, "HUMIDITY"), hasWeather ? baseline.getWeatherLatest().getHumidity() : null,
@@ -58,9 +48,6 @@ public class ScoringEngine {
         return indicators;
     }
 
-    /**
-     * 对单一作物评估
-     */
     public CropEvaluation evaluate(CropSuitabilityProfile p, ResourceIndicators i) {
         List<DimensionScoreDTO> dimensions = new ArrayList<>();
         List<RiskWarningDTO> risks = new ArrayList<>();

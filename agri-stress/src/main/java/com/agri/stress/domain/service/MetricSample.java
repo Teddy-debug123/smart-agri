@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 参与胁迫计算的单点时序样本
- */
 @Data
 @AllArgsConstructor
 public class MetricSample {

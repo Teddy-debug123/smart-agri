@@ -20,9 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 环境指标查询服务（读侧）：分页/过滤/排序、最新值、统计与旧接口兼容适配
- */
 @Service
 public class EnvMetricQueryService {
 
@@ -91,8 +88,6 @@ public class EnvMetricQueryService {
     public List<Map<String, Object>> dailyAvg(Long parcelId, String metric, Integer days) {
         return metricRepository.selectDailyAvg(parcelId, metric, days == null || days < 1 ? 7 : Math.min(days, 90));
     }
-
-    /* ---------------- 兼容原 /data/** 接口 ---------------- */
 
     public List<LegacySensorDataDTO> legacyList(Long farmId, String metric, Integer limit) {
         LambdaQueryWrapper<EnvMetric> wrapper = new LambdaQueryWrapper<EnvMetric>()

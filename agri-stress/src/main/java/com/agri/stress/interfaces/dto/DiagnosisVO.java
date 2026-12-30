@@ -7,9 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 诊断结果视图：结论 + 单类事件 + 处方
- */
 @Data
 @Schema(description = "胁迫诊断结果")
 public class DiagnosisVO {

@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Map;
 
-/**
- * 远程调用 agri-resource：读取实时/历史传感时序，回写胁迫事件快照绑定
- */
 @FeignClient(name = "agri-resource", fallbackFactory = ResourceSeriesClientFallback.class)
 public interface ResourceSeriesClient {
 

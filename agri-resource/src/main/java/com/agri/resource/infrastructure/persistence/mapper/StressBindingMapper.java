@@ -7,9 +7,6 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.Map;
 
-/**
- * 胁迫事件快照绑定 Mapper：记录诊断结论与原始时序主键区间
- */
 @Mapper
 public interface StressBindingMapper {
 

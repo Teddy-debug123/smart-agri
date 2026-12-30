@@ -11,9 +11,6 @@ import org.springframework.amqp.core.ExchangeBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * RabbitMQ 领域事件拓扑：topic 交换器 + 业务队列 + 死信队列
- */
 @Configuration
 public class RabbitConfig {
 

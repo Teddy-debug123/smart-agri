@@ -21,9 +21,6 @@ import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 兼容原 agri-data 对外契约（/data/**），保证前端与 agri-alert 零改动
- */
 @RestController
 @Tag(name = "兼容接口", description = "兼容原 /data/** 契约，内部委托给新领域服务")
 @RequestMapping("/data")

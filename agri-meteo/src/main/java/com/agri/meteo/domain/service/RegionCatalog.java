@@ -10,16 +10,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * 区域台账：内置常用城市/区县坐标与气候区划，支撑「城市/区县模糊检索」和「经纬度回填」。
- * 台账是纯静态知识库，不依赖外部服务，离线也能完成检索。
- */
 @Component
 public class RegionCatalog {
 
     private final List<MeteoRegion> regions = build();
 
-    /** 模糊检索：命中区县 > 命中城市 > 命中省份；无命中时按名称相似度兜底 */
     public List<MeteoSpot> search(String keyword, int limit) {
         String q = keyword == null ? "" : keyword.trim();
         if (q.isEmpty()) {
@@ -52,7 +47,6 @@ public class RegionCatalog {
         return out;
     }
 
-    /** 经纬度回填：取最近的城市中心或区县中心 */
     public MeteoSpot nearest(double lat, double lon) {
         MeteoSpot best = null;
         double bestD = Double.MAX_VALUE;
@@ -73,7 +67,6 @@ public class RegionCatalog {
         return best;
     }
 
-    /** 按区域编码 + 可选区县名精确取点，找不到时按经纬度兜底 */
     public MeteoSpot resolve(String regionCode, String district, Double lat, Double lon) {
         if (regionCode != null && !regionCode.trim().isEmpty()) {
             for (MeteoRegion r : regions) {

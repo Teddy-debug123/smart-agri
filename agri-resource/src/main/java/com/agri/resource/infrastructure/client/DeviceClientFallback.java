@@ -6,9 +6,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-/**
- * 设备服务熔断降级：返回 50300 标记，由上报业务决定放行（不丢数据）
- */
 @Slf4j
 @Component
 public class DeviceClientFallback implements DeviceClient {

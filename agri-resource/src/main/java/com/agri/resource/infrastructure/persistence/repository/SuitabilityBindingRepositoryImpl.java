@@ -6,9 +6,6 @@ import com.agri.resource.infrastructure.persistence.mapper.SuitabilityBindingMap
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Repository;
 
-/**
- * 适宜性评估关联绑定仓储实现
- */
 @Repository
 public class SuitabilityBindingRepositoryImpl implements SuitabilityBindingRepository {
 

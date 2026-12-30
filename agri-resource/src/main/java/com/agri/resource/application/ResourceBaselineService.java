@@ -22,9 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 资源基线查询服务：聚合地块 + 土壤 + 气象 + 环境指标统计，供适宜性评估拉取
- */
 @Service
 public class ResourceBaselineService {
 
@@ -44,9 +41,6 @@ public class ResourceBaselineService {
         this.snapshotService = snapshotService;
     }
 
-    /**
-     * 构建基线（纯读，不写快照）
-     */
     public ParcelBaselineDTO buildBaseline(Long parcelId) {
         LandParcel parcel = parcelRepository.findById(parcelId);
         if (parcel == null) {
@@ -64,9 +58,6 @@ public class ResourceBaselineService {
         return baseline;
     }
 
-    /**
-     * 获取基线并固化快照（供评估服务拉取，保证评估可溯源）
-     */
     public ParcelBaselineDTO getBaselineWithSnapshot(Long parcelId) {
         ParcelBaselineDTO baseline = buildBaseline(parcelId);
         snapshotService.createSnapshot(baseline, "BASELINE_FETCH", UserContext.getUsername());

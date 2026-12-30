@@ -116,7 +116,7 @@ function checkHealth() {
       update(92);
     }
   )
-    .then(() => toast(`健康巡检完成：${health.total - health.down.length}/${health.total} 个微服务在线`, health.down.length ? 'warn' : 'success'))
+    .then(() => toast(`健康巡检完成：${health.total - health.down.length}/${health.total} 项能力在线`, health.down.length ? 'warn' : 'success'))
     .catch((e) => toast('巡检失败：' + e.message, 'error'))
     .finally(() => {
       healthChecking.value = false;
@@ -145,12 +145,11 @@ onBeforeUnmount(() => {
     <PageHead
       eyebrow="SYSTEM · ACCESSIBILITY · HEALTH"
       title="系统设置"
-      desc="统一调节交互动效与双主题，支持一键关闭动效降低性能消耗；同时查看 10 个微服务的运行拓扑与延迟。"
       service="agri-gateway"
       icon="settings"
     >
       <template #meta>
-        <span class="meta-chip"><i class="live-dot"></i>{{ upCount }} / {{ serviceList.length }} 个微服务在线</span>
+        <span class="meta-chip"><i class="live-dot"></i>{{ upCount }} / {{ serviceList.length }} 项能力在线</span>
         <span class="meta-chip"><Icon name="motion" :size="13" />当前预设 {{ SPRING_PRESETS[motion.preset].label }} · ζ={{ resolved.zeta.toFixed(2) }}</span>
         <span class="meta-chip"><Icon name="sliders" :size="13" />动效总开关{{ motion.enabled ? '开启' : '关闭' }} · 强度 {{ Math.round(motion.intensity * 100) }}%</span>
       </template>

@@ -16,9 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 农事处置任务：接收 agri-stress 处方下发与 agri-env-forecast 调控预案下发
- */
 @RestController
 @RequestMapping("/users/tasks")
 public class FarmTaskController {

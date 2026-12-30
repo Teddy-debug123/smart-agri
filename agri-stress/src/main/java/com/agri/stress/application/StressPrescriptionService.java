@@ -22,9 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 分级农事处置处方：按胁迫类型与等级生成动作，并下发 agri-user 形成农户任务
- */
 @Slf4j
 @Service
 public class StressPrescriptionService {
@@ -42,9 +39,6 @@ public class StressPrescriptionService {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * 依据诊断结论生成处方（仅在有胁迫时生成）
-     */
     public List<StressPrescription> build(StressDiagnosis diagnosis, List<StressEventResult> events) {
         List<StressPrescription> created = new ArrayList<>();
         for (StressEventResult event : events) {
@@ -82,9 +76,6 @@ public class StressPrescriptionService {
                 .orderByDesc(StressPrescription::getId));
     }
 
-    /**
-     * 处方下发：写入 agri-user 农事任务，失败时保留待下发状态可重试
-     */
     public Map<String, Object> dispatch(Long prescriptionId, Long userId) {
         StressPrescription p = prescriptionMapper.selectById(prescriptionId);
         if (p == null) {

@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * 远程调用 agri-resource：拉取资源基线、全量地块清单，回写评估结果绑定
- */
 @FeignClient(name = "agri-resource", fallbackFactory = ResourceClientFallbackFactory.class)
 public interface ResourceClient {
 

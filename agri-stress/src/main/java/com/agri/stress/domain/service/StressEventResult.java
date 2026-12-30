@@ -5,9 +5,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 单类胁迫的计算结果
- */
 @Data
 public class StressEventResult {
 

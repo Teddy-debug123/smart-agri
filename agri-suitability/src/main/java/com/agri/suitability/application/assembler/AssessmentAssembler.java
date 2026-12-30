@@ -21,9 +21,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * 适宜性评估领域对象 ↔ 契约 DTO 装配器
- */
 @Slf4j
 @Component
 public class AssessmentAssembler {

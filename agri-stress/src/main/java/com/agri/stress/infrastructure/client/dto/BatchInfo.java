@@ -5,9 +5,6 @@ import lombok.Data;
 
 import java.time.LocalDate;
 
-/**
- * agri-farm 种植批次（只读）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class BatchInfo {

@@ -5,10 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * 实时巡检任务：按固定频率对配置地块做一次「最新采集时刻」实时诊断，
- * 与 MQ 流式诊断形成互补（时序库有历史数据即可持续产出结论）
- */
 @Slf4j
 @Component
 public class StressScanJob {

@@ -7,9 +7,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.Map;
 
-/**
- * 远程调用 agri-user：农事干预处方下发给农户
- */
 @FeignClient(name = "agri-user", fallbackFactory = UserTaskClientFallback.class)
 public interface UserTaskClient {
 

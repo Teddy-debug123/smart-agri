@@ -9,9 +9,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 适宜性评估聚合根 Assessment
- */
 @Data
 @TableName("t_suitability_assessment")
 public class SuitabilityAssessment {

@@ -8,9 +8,6 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/**
- * 温室环境推演与调控预案微服务启动类
- */
 @EnableAsync
 @EnableScheduling
 @EnableFeignClients

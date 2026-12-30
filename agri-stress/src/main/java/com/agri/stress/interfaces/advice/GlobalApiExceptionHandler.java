@@ -21,9 +21,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import javax.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 
-/**
- * 统一异常处理：输出统一错误码 + 链路ID
- */
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice

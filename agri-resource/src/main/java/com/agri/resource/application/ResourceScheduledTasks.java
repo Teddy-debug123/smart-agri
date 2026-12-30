@@ -11,9 +11,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * 定时任务：环境指标归档、地块资源快照日切
- */
 @Slf4j
 @Component
 public class ResourceScheduledTasks {
@@ -34,9 +31,6 @@ public class ResourceScheduledTasks {
         this.snapshotService = snapshotService;
     }
 
-    /**
-     * 每日 02:30 归档超期环境指标到 t_env_metric_archive
-     */
     @Scheduled(cron = "${agri.resource.archive.cron:0 30 2 * * ?}")
     public void archiveEnvMetrics() {
         try {
@@ -47,9 +41,6 @@ public class ResourceScheduledTasks {
         }
     }
 
-    /**
-     * 每日 02:00 为全部地块生成资源快照（数据快照表）
-     */
     @Scheduled(cron = "${agri.resource.snapshot.cron:0 0 2 * * ?}")
     public void snapshotAllParcels() {
         List<LandParcel> parcels = parcelRepository.listAll();

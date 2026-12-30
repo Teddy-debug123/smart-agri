@@ -3,9 +3,6 @@ package com.agri.contracts.exception;
 import com.agri.contracts.common.ErrorCode;
 import lombok.Getter;
 
-/**
- * 统一业务异常：携带标准错误码
- */
 @Getter
 public class ApiException extends RuntimeException {
 

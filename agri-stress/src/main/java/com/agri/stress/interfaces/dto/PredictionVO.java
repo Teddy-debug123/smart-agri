@@ -7,9 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 预胁迫推演结果（与 agri-env-forecast 输出格式对齐）
- */
 @Data
 @Schema(description = "预胁迫推演结果")
 public class PredictionVO {

@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 适宜性评估结果事件负载（同时用于回写 agri-resource 关联绑定）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class SuitabilityEvaluatedPayload {

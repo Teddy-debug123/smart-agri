@@ -23,18 +23,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 沙盒诊断服务：把用户自定义的数值序列直接喂给累积胁迫模型，全程只读计算，不落库、不依赖真实设备；
- * 耐受参数复用 {@link ToleranceCatalog} 解析（作物 + 生育期），请求里的 tolerance 覆盖优先级更高。
- */
 @Slf4j
 @Service
 public class AdhocDiagnosisService {
 
-    /** 沙盒允许的指标编码，其余编码视为脏数据丢弃 */
     private static final Set<String> METRICS = new HashSet<>(
             Arrays.asList("TEMP", "HUMIDITY", "SOIL_MOISTURE", "LIGHT"));
-    /** 沙盒诊断最少有效样本数 */
+
     private static final int MIN_SAMPLES = 2;
 
     private final AccumulatedStressEngine engine;
@@ -45,9 +40,6 @@ public class AdhocDiagnosisService {
         this.toleranceCatalog = toleranceCatalog;
     }
 
-    /**
-     * 执行一次沙盒诊断
-     */
     public AdhocDiagnosisVO diagnose(AdhocDiagnoseRequest req) {
         List<MetricSample> samples = new ArrayList<>();
         long seq = 1;
@@ -68,7 +60,7 @@ public class AdhocDiagnosisService {
 
         boolean greenhouse = req.getGreenhouse() == null || req.getGreenhouse();
         ResolvedTolerance tolerance = resolve(req.getCropName(), req.getGrowthStage(), req.getTolerance());
-        // 沙盒没有真实设备快照，传入空对象：根因判定以自然天气驱动为主
+
         StressOutcome outcome = engine.evaluate(samples, tolerance, new DeviceSnapshot(), greenhouse);
 
         AdhocDiagnosisVO vo = new AdhocDiagnosisVO();
@@ -81,9 +73,6 @@ public class AdhocDiagnosisService {
         return vo;
     }
 
-    /**
-     * 阈值解析：先按作物 + 生育期取耐受参数目录结果，再用请求里的 tolerance 逐项覆盖
-     */
     private ResolvedTolerance resolve(String cropName, String growthStage, AdhocDiagnoseRequest.Tolerance override) {
         ResolvedTolerance base = toleranceCatalog.resolve(cropName, growthStage);
         if (override == null) {
@@ -107,7 +96,7 @@ public class AdhocDiagnosisService {
         profile.setHumidHigh(base.threshold("HUMID_STUFFY"));
         profile.setHumidWarnMinutes(base.warnMinutes("HUMID_STUFFY"));
         profile.setHumidSevereMinutes(base.severeMinutes("HUMID_STUFFY"));
-        // 请求覆盖项优先级最高；tempLow 当前未建模低温胁迫，仅保留字段兼容
+
         if (override.getTempHigh() != null) {
             profile.setHeatHigh(override.getTempHigh());
         }
@@ -142,7 +131,6 @@ public class AdhocDiagnosisService {
         vo.setEvents(outcome.getEvents());
     }
 
-    /** 时间解析：兼容 yyyy-MM-dd HH:mm:ss / yyyy-MM-ddTHH:mm:ss / yyyy-MM-dd HH:mm */
     private LocalDateTime parseTime(String text) {
         if (text == null || text.trim().isEmpty()) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "样本缺少采集时间");

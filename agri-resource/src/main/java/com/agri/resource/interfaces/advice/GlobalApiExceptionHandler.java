@@ -21,9 +21,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import javax.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 
-/**
- * 统一异常处理：优先于 agri-common 默认异常处理，保证新服务错误码/链路ID统一
- */
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice

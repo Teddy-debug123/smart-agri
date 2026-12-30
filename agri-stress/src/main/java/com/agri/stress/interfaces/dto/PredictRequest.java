@@ -10,9 +10,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 预胁迫推演请求：由 agri-env-forecast 把未来环境序列送入本服务做预判
- */
 @Data
 @Schema(description = "预胁迫推演请求")
 public class PredictRequest {

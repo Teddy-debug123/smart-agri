@@ -18,9 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * JWT 令牌签发、刷新与撤销（刷新令牌落库，支持轮换与单点退出）
- */
 @Service
 public class TokenService {
 
@@ -63,9 +60,6 @@ public class TokenService {
         return result;
     }
 
-    /**
-     * 刷新令牌轮换：旧会话立即作废，签发新的访问 / 刷新令牌
-     */
     public Map<String, Object> refresh(String refreshToken) {
         Map<String, Object> claims = JwtUtil.verify(refreshToken);
         if (claims == null || !JwtUtil.TYPE_REFRESH.equals(claims.get("typ"))) {
@@ -92,7 +86,6 @@ public class TokenService {
         return issue(user);
     }
 
-    /** 退出登录：撤销该访问令牌所属会话（刷新令牌同步失效） */
     public void revoke(Long userId, String accessJti, String refreshToken) {
         if (userId == null) {
             return;

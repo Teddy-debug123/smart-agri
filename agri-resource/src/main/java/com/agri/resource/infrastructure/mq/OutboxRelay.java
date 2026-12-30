@@ -17,9 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Outbox 定时投递器：补偿失败事件，指数退避重试，超过上限标记失败
- */
 @Slf4j
 @Component
 public class OutboxRelay {

@@ -9,9 +9,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 土壤基础元数据实体（值对象集合：理化指标）
- */
 @Data
 @TableName("t_soil_metadata")
 public class SoilProfile {

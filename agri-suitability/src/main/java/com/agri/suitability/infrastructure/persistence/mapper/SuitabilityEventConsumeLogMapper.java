@@ -4,10 +4,7 @@ import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 
-/**
- * 事件消费幂等 Mapper
- */
-public interface EventConsumeLogMapper {
+public interface SuitabilityEventConsumeLogMapper {
 
     @Insert("INSERT IGNORE INTO t_event_consume_log (event_id, event_type, consumer, payload_hash, trace_id, status, consume_time) " +
             "VALUES (#{eventId}, #{eventType}, #{consumer}, #{payloadHash}, #{traceId}, 'DONE', NOW())")

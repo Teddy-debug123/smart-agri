@@ -7,9 +7,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.Map;
 
-/**
- * 远程调用用户服务：下单人信息
- */
 @FeignClient(name = "agri-user")
 public interface UserClient {
 

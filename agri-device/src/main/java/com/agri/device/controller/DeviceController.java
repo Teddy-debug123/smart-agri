@@ -101,9 +101,6 @@ public class DeviceController {
         return R.ok(map);
     }
 
-    /**
-     * 调控预案下发：按设备类型批量执行开关动作（供 agri-env-forecast 自动调度）
-     */
     @PostMapping("/dispatch")
     @SuppressWarnings("unchecked")
     public R<Map<String, Object>> dispatch(@RequestBody Map<String, Object> body) {

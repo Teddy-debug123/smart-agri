@@ -1,8 +1,5 @@
 package com.agri.suitability.domain.model;
 
-/**
- * 风险等级值对象：LOW < MEDIUM < HIGH < CRITICAL
- */
 public enum RiskLevel {
 
     LOW("低风险", 1),

@@ -7,9 +7,6 @@ import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
 
-/**
- * 领域事件发件箱 Mapper
- */
 public interface EventOutboxMapper extends BaseMapper<EventOutbox> {
 
     @Update("UPDATE t_event_outbox SET status = #{status}, retry_count = #{retryCount}, last_error = #{lastError}, " +

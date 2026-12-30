@@ -7,9 +7,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 时序画布数据：多通道历史曲线 + 胁迫色带 + 生效阈值
- */
 @Data
 @Schema(description = "胁迫时序画布数据")
 public class TimelineVO {
@@ -17,12 +14,12 @@ public class TimelineVO {
     private Long parcelId;
     private String cropName;
     private String growthStage;
-    /** 最新采集时刻（当前时刻锚点） */
+
     private LocalDateTime anchor;
     private LocalDateTime windowStart;
     private LocalDateTime windowEnd;
     private Map<String, Double> thresholds;
-    /** metricCode -> [{t, v}] */
+
     private List<Channel> channels;
     private List<Band> bands;
     private DiagnosisVO latest;

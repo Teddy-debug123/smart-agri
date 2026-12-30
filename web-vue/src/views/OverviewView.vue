@@ -57,6 +57,17 @@ const selectedDevices = computed(() => {
   return devices.value.filter((d) => d.farmId === selectedParcel.value.farmId);
 });
 const selectedDeviceOnline = computed(() => selectedDevices.value.filter((d) => d.status === 1).length);
+
+/** 卡片上每块地的设备与告警计数 */
+function parcelDevices(p) {
+  return devices.value.filter((d) => d.farmId === p.farmId);
+}
+function parcelDeviceOnline(p) {
+  return parcelDevices(p).filter((d) => d.status === 1).length;
+}
+function parcelAlerts(p) {
+  return records.value.filter((r) => r.farmId === p.farmId && r.status === 0).length;
+}
 const recentAlerts = computed(() => [...records.value].sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 5));
 
 const METRIC_META = {
@@ -271,7 +282,6 @@ onMounted(loadInitial);
     <PageHead
       eyebrow="FARM DIGITAL TWIN · UNIFIED OPERATIONS"
       title="农场数字孪生总览"
-      desc="以地块清单为索引，串联资源台账、环境感知、适宜性评估与阈值告警；所有微服务状态在同一条数据链路上流转。"
       service="agri-gateway"
       icon="overview"
     >
@@ -347,7 +357,6 @@ onMounted(loadInitial);
         <div class="panel-head">
           <div>
             <h3>地块态势</h3>
-            <p>点选地块联动右侧环境快照、适宜性与告警，数据同源；不再渲染示意地图。</p>
           </div>
           <span class="panel-chip">{{ parcels.length }} 块</span>
         </div>
@@ -368,7 +377,12 @@ onMounted(loadInitial);
               </em>
             </div>
             <div class="pr-meta">{{ p.cropType || '未定作物' }} · {{ farmTypeText[p.farmType] || '其他' }} · {{ fmtNum(p.area, 1) }} 亩</div>
+            <div class="pr-addr"><Icon name="map-pin" :size="11" />{{ p.address || '未登记位置' }}</div>
             <div class="pr-foot"><span>{{ p.parcelNo }}</span><span>v{{ p.version ?? 1 }}</span></div>
+            <div class="pr-stats">
+              <span>设备 {{ parcelDeviceOnline(p) }}/{{ parcelDevices(p).length }} 在线</span>
+              <span :class="{ hot: parcelAlerts(p) > 0 }">告警 {{ parcelAlerts(p) }}</span>
+            </div>
           </button>
         </div>
       </div>

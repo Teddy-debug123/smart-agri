@@ -8,9 +8,6 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/**
- * 作物环境胁迫诊断微服务启动类
- */
 @EnableAsync
 @EnableScheduling
 @EnableFeignClients

@@ -7,9 +7,6 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 适宜性风险预警事件负载
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class RiskWarningPayload {

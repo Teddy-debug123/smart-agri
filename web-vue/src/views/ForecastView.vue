@@ -297,7 +297,6 @@ onBeforeUnmount(stopPolling);
     <PageHead
       eyebrow="ENVIRONMENT FORECAST"
       title="环境推演"
-      desc="结合长周期历史时序、外部气象与温室围护参数，输出未来 6/12/24 小时逐点环境曲线，自动送入胁迫服务做预胁迫推演，并生成三套可切换调控预案。"
       service="agri-env-forecast"
       icon="cloud"
     >

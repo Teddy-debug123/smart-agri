@@ -13,9 +13,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.LocalDateTime;
 
-/**
- * 领域事件发布入口：同事务写 Outbox，事务提交后立即投递（失败由 OutboxRelay 定时重试）
- */
 @Slf4j
 @Service
 public class OutboxService {
@@ -30,9 +27,6 @@ public class OutboxService {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * 记录领域事件并注册事务提交后的即时投递
-     */
     public String publish(String eventType, Object payload) {
         String traceId = MDC.get("traceId");
         DomainEvent<Object> event = DomainEvent.of(eventType, EventTypes.SOURCE_RESOURCE, traceId, payload);

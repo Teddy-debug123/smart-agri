@@ -11,9 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * 指标元数据定义接口
- */
 @RestController
 @Tag(name = "指标元数据", description = "统一指标口径与有效范围")
 @RequestMapping("/api/v1/metric-definitions")

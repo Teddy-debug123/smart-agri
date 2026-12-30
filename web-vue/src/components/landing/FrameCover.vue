@@ -31,9 +31,6 @@ const emit = defineEmits(['next']);
       <article class="cv-brief fx" style="--d: 0.42">
         <p class="cv-brief-lead">把田野<br />变成数据。</p>
         <i class="cv-hair" aria-hidden="true"></i>
-        <p class="cv-brief-text">
-          九个微服务围绕同一条闭环协作：环境数据实时采集、胁迫损伤累积评估、未来 24 小时环境推演与设备联动一体化。
-        </p>
         <ul class="cv-chips">
           <li><b>09</b><span>SERVICES</span></li>
           <li><b>60</b><span>SEC / SAMPLE</span></li>

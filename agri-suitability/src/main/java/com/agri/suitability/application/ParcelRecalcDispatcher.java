@@ -12,9 +12,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 地块重算防抖调度器：同一地块在窗口期内的事件合并，仅触发一次最新基线评估
- */
 @Slf4j
 @Component
 public class ParcelRecalcDispatcher {

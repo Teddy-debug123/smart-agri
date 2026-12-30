@@ -6,10 +6,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * 大田气象驱动样本：把区域气象换算成 TEMP/HUMIDITY/SOIL_MOISTURE/LIGHT 四类样本，
- * 直接投喂 agri-stress 累积胁迫模型（露天大田无本地传感器）。
- */
 @Data
 @Schema(description = "区域气象驱动的大田胁迫样本")
 public class FieldSeriesVO {

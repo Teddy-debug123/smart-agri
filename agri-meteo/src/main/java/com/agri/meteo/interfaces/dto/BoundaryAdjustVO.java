@@ -6,9 +6,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * 推演边界修正结果：修正后的概率、修正因子、气象依据与三套预案的气象联动备注
- */
 @Data
 @Schema(description = "推演边界修正结果")
 public class BoundaryAdjustVO {
@@ -44,11 +41,11 @@ public class BoundaryAdjustVO {
         private String stressLevel;
         private String start;
         private String end;
-        /** 室内推演原始概率 */
+
         private double baseProbability;
-        /** 结合区域气象后的概率 */
+
         private double probability;
-        /** 修正因子，>1 表示气象抬高风险 */
+
         private double adjustFactor;
         private String reason;
     }

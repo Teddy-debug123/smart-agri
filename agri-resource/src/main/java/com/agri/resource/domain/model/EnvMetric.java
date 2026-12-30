@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 环境指标时序实体（温度/湿度/土壤湿度/光照/CO2/土壤pH）
- */
 @Data
 @TableName("t_env_metric")
 public class EnvMetric {

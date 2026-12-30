@@ -48,7 +48,7 @@ public class MarketController {
         if (product.getName() == null || product.getFarmId() == null || product.getPrice() == null) {
             throw new BizException("名称、地块、价格不能为空");
         }
-        // 远程校验地块是否存在
+
         try {
             farmClient.farm(product.getFarmId());
         } catch (Exception e) {
@@ -65,19 +65,12 @@ public class MarketController {
         return R.ok(product);
     }
 
-    /**
-     * 立即下单（幂等）
-     *
-     * 幂等键：请求头 X-Request-Id，或 body 里的 requestNo；
-     * 都不传时服务端按「买家 + 商品 + 数量 + 30 秒窗口」自动生成，前端连点也只会成一单。
-     */
     @PostMapping("/orders")
     public R<Order> createOrder(@RequestBody Order req,
                                 @RequestHeader(value = "X-Request-Id", required = false) String headerRequestNo) {
         String requestNo = headerRequestNo != null && !headerRequestNo.trim().isEmpty()
                 ? headerRequestNo : req.getRequestNo();
-        return R.ok(marketService.createOrder(req.getBuyerId(), req.getProductId(), req.getQuantity(),
-                req.getBuyerName(), requestNo));
+        return R.ok(marketService.createOrder(req, requestNo));
     }
 
     @GetMapping("/orders")
@@ -90,34 +83,37 @@ public class MarketController {
 
     @PutMapping("/orders/{id}/status")
     public R<Order> updateOrderStatus(@PathVariable("id") Long id, @RequestParam("status") Integer status) {
-        Order order = orderMapper.selectById(id);
-        if (order == null) {
-            throw new BizException("订单不存在");
-        }
-        order.setStatus(status);
-        orderMapper.updateById(order);
-        return R.ok(order);
+        return R.ok(marketService.updateStatus(id, status));
     }
 
-    /**
-     * 订单付款：body {"orderIds":[1,2]}，只把待付款的订单改成已付款，已付款的会被跳过
-     */
     @PostMapping("/orders/pay")
     public R<Map<String, Object>> payOrders(@RequestParam(value = "buyerId", required = false) Long buyerId,
                                             @RequestBody OrderPayRequest req) {
-        return R.ok(marketService.payOrders(buyerId, req == null ? null : req.getOrderIds()));
+        return R.ok(marketService.payOrders(buyerId, req == null ? null : req.getOrderIds(),
+                req == null ? null : req.getPayMethod()));
     }
 
     @GetMapping("/market/summary")
     public R<Map<String, Object>> summary() {
         Map<String, Object> map = new HashMap<>();
         List<Order> all = orderMapper.selectList(null);
-        BigDecimal total = all.stream()
-                .map(Order::getAmount)
-                .filter(a -> a != null)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal paid = BigDecimal.ZERO;
+        BigDecimal pending = BigDecimal.ZERO;
+        long paidCount = 0;
+        for (Order o : all) {
+            BigDecimal amount = o.getAmount() == null ? BigDecimal.ZERO : o.getAmount();
+            int status = o.getStatus() == null ? 0 : o.getStatus();
+            if (status == 1) {
+                paid = paid.add(amount);
+                paidCount++;
+            } else if (status == 0) {
+                pending = pending.add(amount);
+            }
+        }
         map.put("orderCount", all.size());
-        map.put("salesAmount", total);
+        map.put("salesAmount", paid);
+        map.put("paidOrderCount", paidCount);
+        map.put("pendingAmount", pending);
         map.put("hotProducts", orderMapper.selectHotProducts());
         map.put("productCount", productMapper.selectCount(new LambdaQueryWrapper<Product>()
                 .eq(Product::getStatus, 1)));

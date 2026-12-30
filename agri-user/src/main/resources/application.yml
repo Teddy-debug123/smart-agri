@@ -7,14 +7,14 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: 192.168.228.128:8848
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/agri_user?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://192.168.228.128:3306/agri_user?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456
+    password: 123
   rabbitmq:
-    host: 127.0.0.1
+    host: 192.168.228.128
     port: 5672
     username: guest
     password: guest
@@ -32,19 +32,19 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
-# 账号体系默认参数，生产环境全部覆盖到 Nacos agri-user.yaml
+# 璐﹀彿浣撶郴榛樿鍙傛暟锛岀敓浜х幆澧冨叏閮ㄨ鐩栧埌 Nacos agri-user.yaml
 agri:
   user:
     jwt:
-      # 访问令牌有效期（分钟），刷新令牌有效期（天）
+      # 璁块棶浠ょ墝鏈夋晥鏈燂紙鍒嗛挓锛夛紝鍒锋柊浠ょ墝鏈夋晥鏈燂紙澶╋級
       access-minutes: 120
       refresh-days: 7
     reset:
-      # 演示环境直接回显找回密码验证码；生产置 false 走短信通道
+      # 婕旂ず鐜鐩存帴鍥炴樉鎵惧洖瀵嗙爜楠岃瘉鐮侊紱鐢熶骇缃?false 璧扮煭淇￠€氶亾
       expose-code: true
       expire-minutes: 10
     oauth:
-      # QQ 开放平台 / 微信开放平台参数，空值表示未配置，自动进入演示授权模式
+      # QQ 寮€鏀惧钩鍙?/ 寰俊寮€鏀惧钩鍙板弬鏁帮紝绌哄€艰〃绀烘湭閰嶇疆锛岃嚜鍔ㄨ繘鍏ユ紨绀烘巿鏉冩ā寮?
       qq:
         app-id: ""
         app-key: ""

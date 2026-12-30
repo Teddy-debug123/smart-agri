@@ -126,7 +126,6 @@ onMounted(async () => {
     <PageHead
       eyebrow="STRESS DIAGNOSIS"
       title="胁迫诊断"
-      desc="基于作物生理累积胁迫模型，区分瞬时超限与持续累积伤害，识别高温、干旱、强光、弱光、高湿闷棚五类胁迫，并给出根因溯源与分级农事处方。"
       service="agri-stress"
       icon="shield"
     >

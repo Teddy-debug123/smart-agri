@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 气象环境基础元数据实体
- */
 @Data
 @TableName("t_weather_metadata")
 public class WeatherObservation {

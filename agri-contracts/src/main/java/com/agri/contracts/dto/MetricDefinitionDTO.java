@@ -5,9 +5,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * 指标元数据定义（数据校验与统一口径）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class MetricDefinitionDTO {

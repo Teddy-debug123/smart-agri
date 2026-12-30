@@ -25,10 +25,25 @@ const rules = ref([]);
 const records = ref([]);
 const loading = ref(true);
 const checking = ref(false);
+const checkingAll = ref(false);
 const statusFilter = ref('all');
 const levelFilter = ref('all');
+const categoryFilter = ref('all');
 const selectedId = ref(null);
 const drawerOpen = ref(false);
+
+/** 告警类别：环境指标 / 设备故障 / 系统运行 */
+const CATEGORY = {
+  ENV: { label: '环境', icon: 'data' },
+  DEVICE: { label: '设备', icon: 'device' },
+  SYSTEM: { label: '系统', icon: 'shield' }
+};
+const categoryOptions = [
+  { value: 'all', label: '全部类别' },
+  { value: 'ENV', label: '环境' },
+  { value: 'DEVICE', label: '设备' },
+  { value: 'SYSTEM', label: '系统' }
+];
 
 const statusOptions = [
   { value: 'all', label: '全部' },
@@ -47,6 +62,14 @@ const severe = computed(() => records.value.filter((r) => r.level === 3 && r.sta
 const handled = computed(() => records.value.filter((r) => r.status === 1).length);
 const handledPct = computed(() => (records.value.length ? Math.round((handled.value / records.value.length) * 100) : 0));
 
+/** 各类别未处理数量 */
+function openCount(category) {
+  return records.value.filter((r) => r.status === 0 && (category === 'all' || (r.category || 'ENV') === category)).length;
+}
+const envOpen = computed(() => openCount('ENV'));
+const deviceOpen = computed(() => openCount('DEVICE'));
+const systemOpen = computed(() => openCount('SYSTEM'));
+
 const filtered = computed(() => {
   let list = [...records.value].sort((a, b) => {
     if (a.status !== b.status) return a.status - b.status;
@@ -55,8 +78,13 @@ const filtered = computed(() => {
   if (statusFilter.value === 'open') list = list.filter((r) => r.status === 0);
   if (statusFilter.value === 'done') list = list.filter((r) => r.status === 1);
   if (levelFilter.value !== 'all') list = list.filter((r) => String(r.level) === levelFilter.value);
+  if (categoryFilter.value !== 'all') list = list.filter((r) => (r.category || 'ENV') === categoryFilter.value);
   return list;
 });
+
+function categoryOf(r) {
+  return CATEGORY[r?.category] || CATEGORY.ENV;
+}
 
 const selected = computed(() => records.value.find((r) => r.id === selectedId.value) || null);
 const selectedRule = computed(() => {
@@ -179,6 +207,44 @@ async function check() {
   }
 }
 
+/** 一键巡检：环境阈值 + 设备离线/心跳/执行器失联，一次跑完 */
+async function checkAll() {
+  if (checkingAll.value) return;
+  const farm = farms.value[0];
+  if (!farm) return toast('暂无农场可巡检', 'warn');
+  checkingAll.value = true;
+  try {
+    const res = await trackTask(
+      {
+        title: '全类目告警巡检',
+        subtitle: `${farm.name} · 环境阈值 + 设备状态`,
+        service: 'agri-alert',
+        kind: 'alert',
+        route: '/alert',
+        steps: ['agri-resource · 拉取最新环境值比对阈值', 'agri-device · 设备清单与心跳校验', 'agri-alert · 分类去重后写入告警'],
+        tone: (r) => (r && r.total ? 'warn' : 'success'),
+        completeMessage: (r) => (r && r.total ? `新增 ${r.total} 条告警（环境 ${r.envCount || 0} · 设备 ${r.deviceCount || 0}）` : '巡检完成，无新增告警')
+      },
+      async ({ update }) => {
+        update(24);
+        const r = await api.runCheckAll(farm.id);
+        update(78);
+        await loadData(false);
+        update(94);
+        return r || { envCount: 0, deviceCount: 0, total: 0 };
+      }
+    );
+    if (res.envError) toast('环境巡检异常：' + res.envError, 'error');
+    if (res.deviceError) toast('设备巡检异常：' + res.deviceError, 'error');
+    if (res.total) toast(`新增 ${res.total} 条告警（环境 ${res.envCount || 0} · 设备 ${res.deviceCount || 0}）`, 'warn');
+    else toast('巡检完成，环境与设备均未触发新告警', 'success');
+  } catch (e) {
+    toast('巡检失败：' + e.message, 'error');
+  } finally {
+    checkingAll.value = false;
+  }
+}
+
 function refresh() {
   if (loading.value) return;
   trackTask(
@@ -220,29 +286,32 @@ onMounted(() => loadData());
     <PageHead
       eyebrow="ALERT OPERATIONS BOARD · CLOSED-LOOP GOVERNANCE"
       title="告警看板"
-      desc="agri-alert 通过 Feign 拉取 agri-resource 的最新环境值并与阈值规则比对，30 分钟内自动去重，所有告警均在统一交互范式中闭环。"
       service="agri-alert"
       icon="alert"
     >
       <template #meta>
-        <span class="meta-chip"><i class="live-dot"></i>{{ rules.length }} 条阈值规则生效</span>
-        <span class="meta-chip"><Icon name="shield" :size="13" />30 分钟去重 · 自动巡检</span>
+        <span class="meta-chip"><i class="live-dot"></i>环境 {{ envOpen }} · 设备 {{ deviceOpen }} · 系统 {{ systemOpen }} 待处理</span>
+        <span class="meta-chip"><Icon name="shield" :size="13" />{{ rules.length }} 条阈值规则生效</span>
         <span class="meta-chip"><Icon name="clock" :size="13" />最近加载 {{ fmtDate(new Date().toISOString()) }}</span>
       </template>
       <template #actions>
         <button type="button" class="btn ghost" @click="refresh"><Icon name="refresh" :size="15" />刷新</button>
-        <button type="button" class="btn primary" :disabled="checking" @click="check">
-          <Icon name="scan" :size="15" :anim="checking ? '' : 'pulse'" :active="checking" />
-          {{ checking ? '巡检中…' : '执行规则巡检' }}
+        <button type="button" class="btn primary" :disabled="checkingAll" @click="checkAll">
+          <Icon name="scan" :size="15" :anim="checkingAll ? '' : 'pulse'" :active="checkingAll" />
+          {{ checkingAll ? '巡检中…' : '一键巡检' }}
+        </button>
+        <button type="button" class="btn ghost" :disabled="checking" @click="check">
+          <Icon name="sliders" :size="15" :anim="checking ? '' : 'pulse'" :active="checking" />
+          {{ checking ? '比对中…' : '规则巡检' }}
         </button>
       </template>
     </PageHead>
 
     <div class="cards cards-4">
-      <StatCard label="未处理告警" icon="alert" tone="amber" :value="unhandled" unit="条" :progress="records.length ? Math.round((unhandled / records.length) * 100) : 0" :stage="unhandled ? 'warn' : 'complete'" :sub="`共 ${records.length} 条历史告警`" :delay="0" />
+      <StatCard label="未处理告警" icon="alert" tone="amber" :value="unhandled" unit="条" :progress="records.length ? Math.round((unhandled / records.length) * 100) : 0" :stage="unhandled ? 'warn' : 'complete'" :sub="`环境 ${envOpen} · 设备 ${deviceOpen} · 系统 ${systemOpen}`" :delay="0" />
       <StatCard label="严重告警" icon="warning" tone="rose" :value="severe" unit="条" :progress="severe ? 100 : 0" :stage="severe ? 'error' : 'complete'" sub="需要优先处理的未闭环严重项" :delay="50" />
       <StatCard label="闭环率" icon="circle-check" :value="handledPct" unit="%" :progress="handledPct" :stage="handledPct >= 80 ? 'complete' : 'warn'" :sub="`已处理 ${handled} 条 · 待处理 ${unhandled} 条`" :delay="100" />
-      <StatCard label="阈值规则" icon="sliders" tone="blue" :value="rules.length" unit="条" :sub="`${new Set(rules.map((r) => r.metric)).size} 类指标 · 按地块生效`" :delay="150" />
+      <StatCard label="设备告警" icon="device" tone="blue" :value="deviceOpen" unit="条" :sub="`离线 / 心跳超时 / 执行器失联`" :delay="150" />
     </div>
 
     <div class="alert-grid">
@@ -250,9 +319,9 @@ onMounted(() => loadData());
         <div class="panel-head">
           <div>
             <h3>告警记录</h3>
-            <p>未处理告警优先展示；点击卡片展开液态玻璃详情抽屉，可拖拽手势退场。</p>
           </div>
           <div class="alert-filters">
+            <SegmentedControl v-model="categoryFilter" :options="categoryOptions" size="sm" aria-label="告警类别筛选" />
             <SegmentedControl v-model="statusFilter" :options="statusOptions" size="sm" aria-label="处理状态筛选" />
             <SegmentedControl v-model="levelFilter" :options="levelOptions" size="sm" aria-label="告警级别筛选" />
           </div>
@@ -275,14 +344,21 @@ onMounted(() => loadData());
             <div class="ac-main">
               <div class="ac-top">
                 <span class="alert-level" :class="`lv-${r.level}`"><i></i>{{ levelText[r.level] || '提示' }}</span>
-                <span class="ac-metric">{{ r.metric }} · {{ fmtNum(r.value, 1) }}</span>
+                <span class="ac-category" :class="`cat-${(r.category || 'ENV').toLowerCase()}`">
+                  <Icon :name="categoryOf(r).icon" :size="11" />{{ categoryOf(r).label }}
+                </span>
+                <span class="ac-metric">{{ r.metric }}<template v-if="r.value !== null && r.value !== undefined"> · {{ fmtNum(r.value, 1) }}</template></span>
                 <span class="ac-farm"><Icon name="map-pin" :size="12" />{{ farmName(r.farmId) }}</span>
                 <span class="ac-time">{{ fmtDate(r.createTime) }}</span>
                 <StatusTag type="status" :status="r.status" />
               </div>
               <p class="ac-content">{{ r.content }}</p>
               <div class="ac-foot">
-                <span>规则 #{{ r.ruleId }} · 设备 {{ r.deviceNo || '—' }}</span>
+                <span>
+                  <template v-if="r.category === 'DEVICE'">设备 {{ r.deviceNo || '—' }}</template>
+                  <template v-else-if="r.ruleId">规则 #{{ r.ruleId }} · 设备 {{ r.deviceNo || '—' }}</template>
+                  <template v-else>{{ categoryOf(r).label }}类 · 服务推送</template>
+                </span>
                 <span v-if="r.status === 1" class="ac-handler"><Icon name="check" :size="12" />{{ r.handler || '管理员' }} · {{ fmtDate(r.handleTime) }}</span>
                 <span v-else class="ac-actions" @click.stop>
                   <button type="button" class="btn primary xs" @click="handle(r)">
@@ -298,7 +374,7 @@ onMounted(() => loadData());
           <div v-if="!filtered.length && !loading" class="empty-state">
             <Icon name="circle-check" :size="26" />
             <p>当前筛选下没有告警记录，系统运行平稳。</p>
-            <button type="button" class="btn ghost sm" @click="statusFilter = 'all'; levelFilter = 'all'">重置筛选</button>
+            <button type="button" class="btn ghost sm" @click="statusFilter = 'all'; levelFilter = 'all'; categoryFilter = 'all'">重置筛选</button>
           </div>
         </div>
       </div>
@@ -307,8 +383,7 @@ onMounted(() => loadData());
         <div class="panel rules-panel" v-spring-reveal="{ delay: 110, y: 16 }">
           <div class="panel-head">
             <div>
-              <h3>阈值规则</h3>
-              <p>分区段展示安全区间，命中规则时将触发对应级别告警。</p>
+              <h3>环境阈值规则</h3>
             </div>
           </div>
           <div class="rule-list">
@@ -341,9 +416,13 @@ onMounted(() => loadData());
         <div class="panel alert-note-panel" v-spring-reveal="{ delay: 160, y: 16 }">
           <div class="alert-note">
             <span class="an-ico"><Icon name="shield" :size="18" anim="breathe" :active="true" /></span>
-            <div>
-              <b>告警去重与链路说明</b>
-              <p>同一规则 30 分钟内重复命中只保留一条记录；处理告警后由 agri-alert 写回处理人、时间，并在灵动岛留下可追踪的任务记录。</p>
+            <div style="flex: 1">
+              <b>告警来源分布</b>
+              <div class="src-list">
+                <div><span><Icon name="data" :size="12" />环境指标越界</span><b>{{ envOpen }}</b></div>
+                <div><span><Icon name="device" :size="12" />设备离线 / 故障</span><b>{{ deviceOpen }}</b></div>
+                <div><span><Icon name="shield" :size="12" />系统 / 推演风险</span><b>{{ systemOpen }}</b></div>
+              </div>
             </div>
           </div>
         </div>
@@ -363,6 +442,9 @@ onMounted(() => loadData());
         <div class="drawer-status-row">
           <StatusTag type="level" :level="selected.level" />
           <StatusTag type="status" :status="selected.status" />
+          <span class="ac-category" :class="`cat-${(selected.category || 'ENV').toLowerCase()}`">
+            <Icon :name="categoryOf(selected).icon" :size="11" />{{ categoryOf(selected).label }}类告警
+          </span>
           <span class="tag gray"><i class="tag-dot"></i>{{ selected.deviceNo || '未知设备' }}</span>
         </div>
 
@@ -370,13 +452,18 @@ onMounted(() => loadData());
           <span class="dah-ico"><Icon name="warning" :size="20" anim="wobble" :active="true" /></span>
           <div>
             <b>{{ selected.content }}</b>
-            <small>指标 {{ selected.metric }} 当前值 {{ fmtNum(selected.value, 2) }} · 规则 #{{ selected.ruleId }}</small>
+            <small>
+              {{ selected.metric }}
+              <template v-if="selected.value !== null && selected.value !== undefined"> 当前值 {{ fmtNum(selected.value, 2) }}</template>
+              <template v-if="selected.ruleId"> · 规则 #{{ selected.ruleId }}</template>
+              <template v-else> · 设备状态类，无阈值规则</template>
+            </small>
           </div>
         </div>
 
         <div class="drawer-kv">
           <div><span>所属农场 / 地块</span><b>{{ farmName(selected.farmId) }}</b></div>
-          <div><span>采集设备</span><b>{{ selected.deviceNo || '—' }}</b></div>
+          <div><span>关联设备</span><b>{{ selected.deviceNo || '—' }}</b></div>
           <div><span>触发时间</span><b>{{ fmtDate(selected.createTime) }}</b></div>
           <div><span>处理状态</span><b>{{ selected.status === 1 ? '已处理' : '待处理' }}</b></div>
           <div v-if="selected.status === 1"><span>处理人</span><b>{{ selected.handler || '—' }}</b></div>

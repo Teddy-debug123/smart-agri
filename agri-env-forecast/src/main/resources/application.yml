@@ -6,11 +6,11 @@ spring:
     name: agri-env-forecast
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/agri_env_forecast?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://192.168.228.128:3306/agri_env_forecast?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456
+    password: 123
   rabbitmq:
-    host: 127.0.0.1
+    host: 192.168.228.128
     port: 5672
     username: guest
     password: guest
@@ -35,7 +35,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: 192.168.228.128:8848
     sentinel:
       eager: true
       transport:
@@ -77,27 +77,36 @@ management:
 
 agri:
   forecast:
-    # 历史回看窗口（小时）与推演步长（分钟）
+    # 鍘嗗彶鍥炵湅绐楀彛锛堝皬鏃讹級涓庢帹婕旀闀匡紙鍒嗛挓锛?
     history-hours: 24
     step-minutes: 60
-    # 推演并发与排队隔离
+    # 鎺ㄦ紨骞跺彂涓庢帓闃熼殧绂?
     max-concurrency: 2
     queue-capacity: 200
-    # 定时预推演：默认每 30 分钟对指定温室地块生成 24h 预案
+    # 瀹氭椂棰勬帹婕旓細榛樿姣?30 鍒嗛挓瀵规寚瀹氭俯瀹ゅ湴鍧楃敓鎴?24h 棰勬
     auto-run-enabled: true
-    auto-run-cron: "0 0/30 * * * ?"
-    auto-run-parcels: "1,3"
+    auto-run-cron: "0 0 */2 * * ?"
+    auto-run-parcels: "1"
     auto-run-horizon: 24
-    # 推演偏差复盘保留天数
+    # 鎺ㄦ紨鍋忓樊澶嶇洏淇濈暀澶╂暟
     retention-days: 30
-    # 外部气象源（留空则仅本地时序趋势外推，自动降级）
+    # 澶栭儴姘旇薄婧愶紙鐣欑┖鍒欎粎鏈湴鏃跺簭瓒嬪娍澶栨帹锛岃嚜鍔ㄩ檷绾э級
     weather:
       url: ""
       timeout-ms: 2500
-    # 置信度分段：<=6h 高可信，<=12h 参考性，其余仅趋势参考
+    # 缃俊搴﹀垎娈碉細<=6h 楂樺彲淇★紝<=12h 鍙傝€冩€э紝鍏朵綑浠呰秼鍔垮弬鑰?
     confidence:
       high-hours: 6
       medium-hours: 12
+  # 区域气象（原 agri-meteo 独立服务，已并入本进程）
+  meteo:
+    provider: synthetic
+    history-hours: 72
+    forecast-hours: 72
+    cache-after-hours: 24
+    seed-salt: smart-agri
+    url: ""
+    timeout-ms: 2500
 
 logging:
   level:

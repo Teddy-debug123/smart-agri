@@ -8,9 +8,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 购物车条目：一个买家 + 一个商品只有一条，重复加购累加数量
- */
 @Data
 @TableName("t_cart")
 public class CartItem {

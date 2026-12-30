@@ -7,9 +7,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-/**
- * agri-alert 降级：告警写入失败仅记录日志，不阻断诊断主流程
- */
 @Slf4j
 @Component
 public class AlertClientFallback implements FallbackFactory<AlertClient> {

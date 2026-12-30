@@ -6,11 +6,11 @@ spring:
     name: agri-resource
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/agri_resource?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://192.168.228.128:3306/agri_resource?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456
+    password: 123
   rabbitmq:
-    host: 127.0.0.1
+    host: 192.168.228.128
     port: 5672
     username: guest
     password: guest
@@ -35,7 +35,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: 192.168.228.128:8848
     sentinel:
       eager: true
       transport:
@@ -87,6 +87,14 @@ agri:
       max-retry: 10
     sentinel:
       flow-qps: 100
+  # 适宜性评估（原 agri-suitability 独立服务，已并入本进程）
+  suitability:
+    schedule:
+      reconcile-cron: "0 0 2 * * ?"
+    event:
+      debounce-ms: 1500
+    sentinel:
+      flow-qps: 50
 
 logging:
   level:

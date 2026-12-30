@@ -5,9 +5,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * 作物适宜性参数配置 DTO（领域知识库）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CropProfileDTO {

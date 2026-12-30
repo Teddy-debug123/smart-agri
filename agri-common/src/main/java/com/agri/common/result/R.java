@@ -2,13 +2,9 @@ package com.agri.common.result;
 
 import lombok.Data;
 
-/**
- * 统一返回结果
- */
 @Data
 public class R<T> {
 
-    /** 200 成功，500 失败 */
     private Integer code;
     private String msg;
     private T data;

@@ -24,14 +24,14 @@ public class AlertRecord {
 
     private String metric;
 
+    private String category;
+
     private BigDecimal value;
 
     private Integer level;
 
-    /** 告警描述 */
     private String content;
 
-    /** 0-未处理 1-已处理 */
     private Integer status;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")

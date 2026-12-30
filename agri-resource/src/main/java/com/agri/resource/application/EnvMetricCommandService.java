@@ -27,9 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-/**
- * 环境指标命令服务：数据校验 + 设备校验（降级放行）+ 幂等入库 + 领域事件
- */
 @Slf4j
 @Service
 public class EnvMetricCommandService {
@@ -81,7 +78,7 @@ public class EnvMetricCommandService {
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
-            // 设备服务不可用时降级放行，避免采集数据丢失
+
             log.warn("设备服务调用异常，降级放行 deviceNo={}, err={}", req.getDeviceNo(), e.getMessage());
             deviceDegraded = true;
         }
@@ -103,7 +100,6 @@ public class EnvMetricCommandService {
         }
         LocalDateTime collectTime = req.getCollectTime() == null ? LocalDateTime.now() : req.getCollectTime();
 
-        // 幂等：设备 + 指标 + 采集时间 唯一
         EnvMetric existing = metricRepository.findByIdempotent(req.getDeviceNo(), definition.getMetricCode(), collectTime);
         if (existing != null) {
             log.info("重复上报幂等返回 deviceNo={}, metric={}, collectTime={}",

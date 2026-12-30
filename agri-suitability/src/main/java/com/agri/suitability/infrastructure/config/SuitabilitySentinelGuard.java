@@ -9,11 +9,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.function.Supplier;
 
-/**
- * 限流保护门面：基于 Sentinel 资源名牌念 QPS 流控
- */
 @Component
-public class SentinelGuard {
+public class SuitabilitySentinelGuard {
 
     public <T> T guard(String resource, Supplier<T> action) {
         Entry entry = null;

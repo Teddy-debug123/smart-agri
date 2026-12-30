@@ -13,9 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * 登录态广播：登录成功 / 退出登录 / 三方绑定变更
- */
 @Slf4j
 @Component
 public class UserEventPublisher {

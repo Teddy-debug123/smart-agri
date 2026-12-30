@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 适宜性评估结果回写绑定 DTO（agri-suitability → agri-resource）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class SuitabilityBindingDTO {

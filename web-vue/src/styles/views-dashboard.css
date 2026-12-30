@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.68fr) minmax(330px, 0.92fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 .map-panel {
   padding: 14px;

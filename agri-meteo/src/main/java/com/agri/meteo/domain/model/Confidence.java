@@ -2,9 +2,6 @@ package com.agri.meteo.domain.model;
 
 import lombok.Getter;
 
-/**
- * 数据可信度三档：实况反演 / 商业预报 / 缓存兜底
- */
 @Getter
 public enum Confidence {
 

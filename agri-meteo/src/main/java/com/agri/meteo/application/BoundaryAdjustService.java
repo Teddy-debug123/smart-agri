@@ -16,12 +16,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 推演边界服务：把区域气象当作「边界参考」，修正室内推演给出的预胁迫概率，并生成三套预案的气象联动备注。
- *
- * <p>修正只作用在概率上，不改变推演曲线与预案动作本身，保证 env-forecast 的原有业务逻辑不被破坏；
- * 每个窗口都会带上修正因子与气象依据，便于在页面上标注「概率已结合区域气象修正」。</p>
- */
 @Slf4j
 @Service
 public class BoundaryAdjustService {
@@ -54,7 +48,7 @@ public class BoundaryAdjustService {
 
         List<BoundaryAdjustRequest.Window> reqWindows =
                 req.getWindows() == null ? new ArrayList<>() : req.getWindows();
-        // 无窗口时用未来 24h 全段生成一条参考
+
         BoundaryAdjustRequest.Window fallback = new BoundaryAdjustRequest.Window();
         fallback.setStressType("BOUNDARY");
         fallback.setStressLevel("NONE");
@@ -73,14 +67,13 @@ public class BoundaryAdjustService {
         }
         vo.setWindows(out);
         vo.setSummary(summary(overall, series));
-        // 预案备注统一参考「未来 24h」的区域气象，避免只盯某个短窗口导致漏掉降雨/阴雨过程
+
         Stat next24 = statOf(series, anchor.format(FMT), anchor.plusHours(24).format(FMT));
         vo.setPlanNotes(planNotes(next24, spot));
         log.info("区域气象边界修正完成 region={}, windows={}", spot.displayName(), out.size());
         return vo;
     }
 
-    /** 单窗口修正：按胁迫类型选择气象敏感项，输出修正因子与中文依据 */
     private BoundaryAdjustVO.Window adjustWindow(BoundaryAdjustRequest.Window w, Stat s, List<WeatherPoint> series) {
         double base = w.getProbability() == null ? 0.35 : clamp(w.getProbability(), 0, 1);
         double cloudNorm = clamp(s.meanCloud / 100.0, 0, 1);
@@ -132,7 +125,6 @@ public class BoundaryAdjustService {
         return vo;
     }
 
-    /** 三套预案的气象联动备注：只追加说明，不改动预案动作 */
     private List<BoundaryAdjustVO.PlanNote> planNotes(Stat s, MeteoSpot spot) {
         boolean rain = s.sumPrecip >= 0.5;
         boolean cloudy = s.meanCloud >= 60;
@@ -204,7 +196,6 @@ public class BoundaryAdjustService {
         return sm;
     }
 
-    /** 窗口内统计：时间解析失败时退化为未来 24h 全段 */
     private Stat statOf(List<WeatherPoint> series, String start, String end) {
         LocalDateTime from = parse(start);
         LocalDateTime to = parse(end);

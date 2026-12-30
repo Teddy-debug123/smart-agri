@@ -5,9 +5,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * 推演边界修正请求：把温室推演得到的预胁迫窗口送上区域气象边界，回算修正后的风险概率与预案联动备注
- */
 @Data
 @Schema(description = "推演边界修正请求")
 public class BoundaryAdjustRequest {

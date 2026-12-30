@@ -5,9 +5,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * 某地块单指标统计（均值/极值/最新值）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class MetricStatDTO {

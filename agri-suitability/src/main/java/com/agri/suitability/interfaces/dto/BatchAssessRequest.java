@@ -5,9 +5,6 @@ import lombok.Data;
 import javax.validation.constraints.NotEmpty;
 import java.util.List;
 
-/**
- * 批量评估命令
- */
 @Data
 public class BatchAssessRequest {
 

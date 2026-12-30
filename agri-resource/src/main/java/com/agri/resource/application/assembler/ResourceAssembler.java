@@ -16,9 +16,6 @@ import com.agri.resource.domain.model.WeatherObservation;
 import com.agri.resource.interfaces.dto.LegacySensorDataDTO;
 import com.agri.resource.interfaces.dto.SnapshotDTO;
 
-/**
- * 领域对象 ↔ 契约 DTO 转换器
- */
 public final class ResourceAssembler {
 
     private ResourceAssembler() {

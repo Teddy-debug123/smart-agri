@@ -17,24 +17,78 @@ import { clamp } from '../motion/spring';
 const route = useRoute();
 
 const NAV = [
-  { label: '用户管理', path: '/account', icon: 'user' },
+  { label: '个人中心', path: '/account', icon: 'user' },
   { label: '农场管理', path: '/farm', icon: 'farm' },
   { label: '设备管理', path: '/device', icon: 'device' },
   { label: '数据管理', path: '/data', icon: 'data' },
   { label: '胁迫管理', path: '/stress', icon: 'shield' },
   { label: '预测管理', path: '/forecast', icon: 'cloud' },
   { label: '告警管理', path: '/alert', icon: 'alert' },
-  { label: '商城管理', path: '/market', icon: 'market' }
+  { label: '农品商城', path: '/market', icon: 'market' }
 ];
 const MORE = [
   { label: '数据总览', path: '/overview', icon: 'overview' },
   { label: '资源台账', path: '/resource', icon: 'layers' },
   { label: '适宜性评估', path: '/suitability', icon: 'spark' },
+  { label: '区域气象', path: '/meteo', icon: 'cloud' },
+  { label: '沙盒推演', path: '/sandbox', icon: 'flask' },
+  { label: '购物车', path: '/cart', icon: 'money' },
+  { label: '我的订单', path: '/orders', icon: 'box' },
   { label: '系统设置', path: '/system', icon: 'settings' }
 ];
 
 const menuOpen = ref(false);
 const moreOpen = ref(false);
+const moreRef = ref(null);
+const moreBtnRef = ref(null);
+const morePos = ref({ top: 0, left: 0 });
+let moreTimer = 0;
+
+const morePanelStyle = computed(() => ({
+  top: `${morePos.value.top}px`,
+  left: `${morePos.value.left}px`
+}));
+
+/** 面板挂在 body 上用 fixed 定位，位置跟着“更多”按钮走 */
+function measureMore() {
+  const el = moreBtnRef.value;
+  if (!el || typeof window === 'undefined') return;
+  const r = el.getBoundingClientRect();
+  if (!r.width && !r.height) return;
+  const width = 330;
+  const left = Math.min(Math.max(8, r.left - 8), Math.max(8, window.innerWidth - width - 8));
+  morePos.value = { top: Math.round(r.bottom + 10), left: Math.round(left) };
+}
+
+function openMore() {
+  clearTimeout(moreTimer);
+  measureMore();
+  moreOpen.value = true;
+}
+function closeMore() {
+  clearTimeout(moreTimer);
+  moreTimer = setTimeout(() => {
+    moreOpen.value = false;
+  }, 180);
+}
+function toggleMore() {
+  clearTimeout(moreTimer);
+  if (moreOpen.value) {
+    moreOpen.value = false;
+  } else {
+    openMore();
+  }
+}
+function onWinChange() {
+  if (moreOpen.value) measureMore();
+}
+function onDocPointerDown(e) {
+  if (!moreOpen.value) return;
+  const el = moreRef.value;
+  const panel = document.querySelector('.tn-more-panel');
+  if (panel && panel.contains(e.target)) return;
+  if (el && !el.contains(e.target)) moreOpen.value = false;
+}
 const scrolled = computed(() => scrollInfo.progress > 0.03);
 const isActive = (path) => route.path === path || route.path.startsWith(path + '/');
 
@@ -190,13 +244,24 @@ function onKey(e) {
     moreOpen.value = false;
   }
 }
-if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('pointerdown', onDocPointerDown, true);
+  window.addEventListener('resize', onWinChange);
+  window.addEventListener('scroll', onWinChange, true);
+}
 
 onMounted(bindNav);
 
 onBeforeUnmount(() => {
   if (spring) spring.destroy();
-  if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey);
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointerdown', onDocPointerDown, true);
+    window.removeEventListener('resize', onWinChange);
+    window.removeEventListener('scroll', onWinChange, true);
+  }
+  clearTimeout(moreTimer);
   const el = navRef.value;
   if (el) {
     el.removeEventListener('wheel', onNavWheel);
@@ -229,19 +294,24 @@ onBeforeUnmount(() => {
         <span>{{ item.label }}</span>
       </router-link>
 
-      <div class="tn-more" @mouseleave="moreOpen = false">
-        <button type="button" class="tn-link tn-more-btn" :class="{ on: moreOpen }" @click="moreOpen = !moreOpen">
+      <div ref="moreRef" class="tn-more">
+        <button ref="moreBtnRef" type="button" class="tn-link tn-more-btn" :class="{ on: moreOpen }" :aria-expanded="moreOpen"
+          aria-haspopup="true" @click.stop="toggleMore">
           <span>更多</span><Icon name="chevron-down" :size="12" />
         </button>
-        <transition name="drop">
-          <div v-if="moreOpen" class="tn-more-panel">
-            <router-link v-for="m in MORE" :key="m.path" :to="m.path" class="tn-more-item" :class="{ on: isActive(m.path) }">
-              <Icon :name="m.icon" :size="14" />{{ m.label }}
-            </router-link>
-          </div>
-        </transition>
       </div>
     </nav>
+
+    <!-- 下拉必须挂在 body 上：导航条为了横向滚动带了 overflow，放在里面会被裁掉，看起来就是“点不开” -->
+    <Teleport to="body">
+      <transition name="drop">
+        <div v-if="moreOpen" class="tn-more-panel" :style="morePanelStyle" @mouseenter="openMore" @mouseleave="closeMore">
+          <router-link v-for="m in MORE" :key="m.path" :to="m.path" class="tn-more-item" :class="{ on: isActive(m.path) }">
+            <Icon :name="m.icon" :size="14" />{{ m.label }}
+          </router-link>
+        </div>
+      </transition>
+    </Teleport>
 
     <div class="tn-right">
       <TaskIsland />

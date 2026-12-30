@@ -7,9 +7,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.Map;
 
-/**
- * 远程调用农场服务：地块与种植批次
- */
 @FeignClient(name = "agri-farm")
 public interface FarmClient {
 

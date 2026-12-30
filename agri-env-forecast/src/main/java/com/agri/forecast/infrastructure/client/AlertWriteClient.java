@@ -7,9 +7,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.Map;
 
-/**
- * 远程调用 agri-alert：风险预告推送
- */
 @FeignClient(name = "agri-alert", fallbackFactory = ForecastFallbacks.AlertWrite.class)
 public interface AlertWriteClient {
 

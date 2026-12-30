@@ -9,9 +9,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-/**
- * 远程读取 agri-resource 长周期历史传感时序
- */
 @FeignClient(name = "agri-resource", fallbackFactory = ForecastFallbacks.ResourceHistory.class)
 public interface ResourceHistoryClient {
 

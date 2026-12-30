@@ -4,9 +4,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * 更新地块命令（version 可选，传入时做乐观锁校验）
- */
 @Data
 public class ParcelUpdateRequest {
 

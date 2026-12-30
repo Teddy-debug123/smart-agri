@@ -5,9 +5,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * 作物适宜性排名项
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CropScoreDTO {

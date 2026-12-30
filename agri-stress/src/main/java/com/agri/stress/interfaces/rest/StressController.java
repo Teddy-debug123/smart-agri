@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,9 +33,6 @@ import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 作物环境胁迫诊断 REST 接口：命令（诊断/下发）与查询（结论/画布/统计）分离
- */
 @Validated
 @RestController
 @Tag(name = "胁迫诊断", description = "五类胁迫识别、累积胁迫、根因溯源、分级处方、预胁迫推演")
@@ -116,8 +114,22 @@ public class StressController {
     public ApiResponse<Map<String, Object>> dispatch(
             @PathVariable("id") Long id,
             @Parameter(description = "指派农户ID，缺省由 agri-user 依据当前登录身份判定")
-            @RequestParam(value = "userId", required = false) Long userId) {
-        return ApiResponse.ok(prescriptionService.dispatch(id, userId));
+            @RequestParam(value = "userId", required = false) Long userId,
+            @Parameter(description = "网关注入的当前登录用户ID，未显式指定 userId 时使用")
+            @RequestHeader(value = "X-User-Id", required = false) String headerUserId) {
+        Long assignTo = userId != null ? userId : parseUserId(headerUserId);
+        return ApiResponse.ok(prescriptionService.dispatch(id, assignTo));
+    }
+
+    private Long parseUserId(String headerUserId) {
+        if (headerUserId == null || headerUserId.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(headerUserId.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     @GetMapping("/tolerances")

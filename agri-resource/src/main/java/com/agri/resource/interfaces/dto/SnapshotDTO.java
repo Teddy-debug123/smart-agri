@@ -4,9 +4,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 资源快照视图（列表不返回大字段 payload）
- */
 @Data
 public class SnapshotDTO {
 

@@ -1,8 +1,5 @@
 package com.agri.stress.domain.model;
 
-/**
- * 胁迫等级：区分瞬时超限与持续累积伤害
- */
 public enum StressLevel {
 
     NONE(0, "正常"),

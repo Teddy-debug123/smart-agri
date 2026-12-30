@@ -30,10 +30,6 @@ const emit = defineEmits(['enter', 'top']);
       <h2 class="sy-word">
         <span class="mw-line"><span style="--d: 0.06">AGRI INTELLIGENCE</span></span>
       </h2>
-      <p class="sy-text fx" style="--d: 0.3">
-        一个可在本地跑起来的数字底座：Nacos 注册、网关鉴权、服务之间用事件解耦，
-        每个模块都能单独替换，也能一起成为田间的那套系统。
-      </p>
 
       <div class="sy-cta fx" style="--d: 0.4">
         <button type="button" class="sy-btn" @click="emit('enter')">

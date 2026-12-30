@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 地块台账 DTO（聚合根 LandParcel 对外契约）
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ParcelDTO {

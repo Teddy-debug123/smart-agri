@@ -27,9 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * QQ 开放平台 / 微信开放平台 OAuth2.0 授权登录与三方账号绑定
- */
 @Slf4j
 @Service
 public class OAuthService {
@@ -93,9 +90,6 @@ public class OAuthService {
         return hasText(properties.getOauth().getWechat().getAppId()) && hasText(properties.getOauth().getWechat().getAppSecret());
     }
 
-    /**
-     * 生成授权地址；未配置 appId 时进入演示授权模式（前端展示模拟扫码）
-     */
     public Map<String, Object> authorize(String provider, Long bindUserId) {
         String p = normalize(provider);
         String state = stateStore.create(p, bindUserId);
@@ -126,9 +120,6 @@ public class OAuthService {
                 + "&state=" + state + "#wechat_redirect";
     }
 
-    /**
-     * 授权回调：已绑定则登录，未绑定且非绑定流程则自动注册主账号
-     */
     @Transactional
     public Map<String, Object> callback(String provider, String code, String state) {
         String p = normalize(provider);
@@ -260,8 +251,6 @@ public class OAuthService {
         oauthMapper.updateById(patch);
     }
 
-    /* ---------------- 第三方协议对接 ---------------- */
-
     private OAuthUserInfo exchange(String provider, String code) {
         if (!hasText(code)) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "缺少授权码 code");
@@ -327,10 +316,6 @@ public class OAuthService {
         return info;
     }
 
-    /**
-     * 演示授权：appId 未配置时生成模拟 openid
-     * 登录流程用共享演示账号（自动注册）；绑定流程按主账号隔离，避免演示账号之间互相冲突
-     */
     private OAuthUserInfo simulated(String provider, Long bindUserId) {
         OAuthUserInfo info = new OAuthUserInfo();
         info.openId = bindUserId != null ? "SIM_" + provider + "_U" + bindUserId : "SIM_" + provider + "_DEMO";

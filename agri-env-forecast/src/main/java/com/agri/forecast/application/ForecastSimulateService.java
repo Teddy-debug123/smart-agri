@@ -21,18 +21,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 沙盒推演服务：把用户自定义的数值序列直接喂给趋势推演模型，全程只读计算，不落库、不依赖真实设备
- */
 @Slf4j
 @Service
 public class ForecastSimulateService {
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    /** 沙盒允许的指标编码，其余编码视为脏数据丢弃 */
+
     private static final Set<String> METRICS = new HashSet<>(
             Arrays.asList("TEMP", "HUMIDITY", "SOIL_MOISTURE", "LIGHT"));
-    /** 沙盒推演最少有效样本数 */
+
     private static final int MIN_SAMPLES = 6;
 
     private final TrendForecastEngine engine;
@@ -41,9 +38,6 @@ public class ForecastSimulateService {
         this.engine = engine;
     }
 
-    /**
-     * 执行一次沙盒推演，返回可直接序列化的结果结构
-     */
     public Map<String, Object> simulate(SimulateRequest req) {
         List<SamplePoint> history = new ArrayList<>();
         LocalDateTime latest = null;
@@ -108,7 +102,6 @@ public class ForecastSimulateService {
         return data;
     }
 
-    /** 只允许 6/12/24 小时，非法值按 24 处理 */
     private int horizonOf(Integer value) {
         if (value == null) {
             return 24;
@@ -117,7 +110,6 @@ public class ForecastSimulateService {
         return h == 6 || h == 12 || h == 24 ? h : 24;
     }
 
-    /** 时间解析：兼容 yyyy-MM-dd HH:mm:ss / yyyy-MM-ddTHH:mm:ss / yyyy-MM-dd HH:mm */
     private LocalDateTime parseTime(String text) {
         if (text == null || text.trim().isEmpty()) {
             return null;

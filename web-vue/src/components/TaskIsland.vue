@@ -13,6 +13,8 @@ import {
   toggleIsland,
   closeIsland,
   clearFinished,
+  removeTask,
+  clearAllTasks,
   removeNotice,
   runningTasks,
   capsuleSummary,
@@ -311,6 +313,15 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <Icon v-if="t.route" name="arrow-up-right" :size="14" class="task-jump" />
+              <button
+                type="button"
+                class="task-drop"
+                title="移除这条任务"
+                aria-label="移除这条任务"
+                @click.stop="removeTask(t.id)"
+              >
+                <Icon name="close" :size="11" />
+              </button>
             </div>
 
             <VariableProgress
@@ -350,6 +361,7 @@ onBeforeUnmount(() => {
           <span class="foot-meta">同源追踪 · {{ taskState.tasks.length }} 条记录</span>
           <div class="foot-actions">
             <button v-if="doneCount" type="button" class="mini-btn" @click="clearFinished">清除已完成</button>
+            <button v-if="taskState.tasks.length" type="button" class="mini-btn" @click="clearAllTasks">清空全部</button>
             <router-link class="mini-btn ghost" to="/system" @click="closeIsland">交互中枢</router-link>
           </div>
         </footer>

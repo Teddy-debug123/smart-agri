@@ -30,9 +30,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 温室环境推演 REST 接口：任务命令与查询分离
- */
 @Validated
 @RestController
 @Tag(name = "环境推演", description = "6/12/24h 环境推演、预胁迫窗口、调控预案、任务状态持久化")

@@ -2,9 +2,6 @@ package com.agri.suitability.domain.model;
 
 import java.math.BigDecimal;
 
-/**
- * 适宜性等级值对象：EXCELLENT(>=85) GOOD(>=70) FAIR(>=55) POOR(<55)
- */
 public enum Grade {
 
     EXCELLENT("高度适宜", 85),
@@ -42,9 +39,6 @@ public enum Grade {
         return POOR;
     }
 
-    /**
-     * 等级映射种植区划类型
-     */
     public String toZoneType() {
         switch (this) {
             case EXCELLENT:

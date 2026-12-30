@@ -2,9 +2,6 @@ package com.agri.contracts.common;
 
 import lombok.Data;
 
-/**
- * 统一响应体：保留 code/msg/data 兼容原有前端，同时增加 traceId/timestamp 便于链路追踪
- */
 @Data
 public class ApiResponse<T> {
 

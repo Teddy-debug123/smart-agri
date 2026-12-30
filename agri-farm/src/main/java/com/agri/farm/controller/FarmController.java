@@ -29,8 +29,6 @@ public class FarmController {
     @Autowired
     private BatchMapper batchMapper;
 
-    /* ---------------- 地块 ---------------- */
-
     @GetMapping("/farms")
     public R<List<Farm>> list(@RequestParam(value = "userId", required = false) Long userId,
                               @RequestParam(value = "keyword", required = false) String keyword,
@@ -184,8 +182,6 @@ public class FarmController {
         return R.ok(data);
     }
 
-    /* ---------------- 种植批次 ---------------- */
-
     @GetMapping("/farms/{farmId}/batches")
     public R<List<Batch>> batches(@PathVariable("farmId") Long farmId) {
         return R.ok(batchMapper.selectList(new LambdaQueryWrapper<Batch>()
@@ -285,7 +281,6 @@ public class FarmController {
         return R.ok(data);
     }
 
-    /** 收获登记：批次置为已收获，并记录实际收获日期 */
     @PostMapping("/batches/{id}/harvest")
     public R<Batch> harvest(@PathVariable("id") Long id,
                             @RequestBody(required = false) Map<String, Object> body) {

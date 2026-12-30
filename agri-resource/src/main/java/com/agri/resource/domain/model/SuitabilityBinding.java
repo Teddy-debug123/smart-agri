@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 适宜性评估结果关联绑定（与 agri-suitability 弱耦合关联）
- */
 @Data
 @TableName("t_suitability_binding")
 public class SuitabilityBinding {

@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 单类胁迫事件明细：累积时长、峰值、阈值、越界比例、时间区间
- */
 @Data
 @TableName("t_stress_event")
 public class StressEventRecord {

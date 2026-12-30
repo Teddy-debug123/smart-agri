@@ -8,9 +8,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 第三方账号绑定：一个主账号可绑定多个 QQ / 微信账号
- */
 @Data
 @TableName("t_user_oauth")
 public class UserOAuth {
@@ -20,7 +17,6 @@ public class UserOAuth {
 
     private Long userId;
 
-    /** QQ / WECHAT */
     private String provider;
 
     private String openId;

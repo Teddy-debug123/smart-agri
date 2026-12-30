@@ -6,13 +6,9 @@ import org.springframework.stereotype.Service;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 耐受参数目录：内置默认值 + Nacos 配置覆盖，按「作物 + 生育期」合成
- */
 @Service
 public class ToleranceCatalog {
 
-    /** 五类胁迫的默认耐受参数（作物未登记时兜底） */
     private static final StressToleranceProperties.ToleranceProfile DEFAULT = defaultProfile();
 
     private final StressToleranceProperties properties;
@@ -21,9 +17,6 @@ public class ToleranceCatalog {
         this.properties = properties;
     }
 
-    /**
-     * 解析作物 + 生育期耐受参数：优先精确匹配，其次作物 DEFAULT，最后内置默认
-     */
     public ResolvedTolerance resolve(String cropName, String growthStage) {
         String crop = cropName == null || cropName.trim().isEmpty() ? "通用" : cropName.trim();
         String stage = growthStage == null || growthStage.trim().isEmpty() ? "DEFAULT" : growthStage.trim();
@@ -94,9 +87,6 @@ public class ToleranceCatalog {
         return p;
     }
 
-    /**
-     * 对外展示的生效参数快照
-     */
     public Map<String, Object> describe() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("realtimeLookbackHours", properties.getRealtimeLookbackHours());

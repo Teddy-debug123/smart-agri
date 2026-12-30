@@ -1,8 +1,5 @@
 package com.agri.meteo.domain.model;
 
-/**
- * 气候区划：决定合成气象源的季节振幅、日较差、湿度与降水准基，不同区划同一时刻序列形态不同
- */
 public enum ClimateZone {
 
     NORTH("华北平原", 13.0, 13.0, 6.5, 58, 3.0, 0.80, 6.0, 42),
@@ -15,21 +12,21 @@ public enum ClimateZone {
     PLATEAU("青藏高原", 7.0, 9.0, 9.0, 46, 3.6, 0.40, 8.6, 40);
 
     private final String label;
-    /** 年平均气温（℃） */
+
     private final double meanTemp;
-    /** 季节振幅（℃），冬季为负、夏季为正 */
+
     private final double seasonAmp;
-    /** 日较差振幅（℃） */
+
     private final double diurnalAmp;
-    /** 相对湿度基准（%） */
+
     private final double humidityBase;
-    /** 风速基准（m/s） */
+
     private final double windBase;
-    /** 降水强度系数 */
+
     private final double precipScale;
-    /** 晴空紫外线基准 */
+
     private final double uvBase;
-    /** 云量基准（%） */
+
     private final double cloudBase;
 
     ClimateZone(String label, double meanTemp, double seasonAmp, double diurnalAmp, double humidityBase,

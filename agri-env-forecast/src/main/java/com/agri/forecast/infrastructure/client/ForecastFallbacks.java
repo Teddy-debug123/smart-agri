@@ -13,9 +13,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 推演依赖统一降级工厂集合
- */
 public final class ForecastFallbacks {
 
     private ForecastFallbacks() {
@@ -86,6 +83,19 @@ public final class ForecastFallbacks {
             return body -> {
                 log.warn("agri-stress 预胁迫推演降级, cause={}", reason);
                 return ApiResponse.fail(ErrorCode.DEPENDENCY_DEGRADED, "胁迫服务暂不可用，预胁迫窗口缺失：" + reason);
+            };
+        }
+    }
+
+    @Slf4j
+    @Component
+    public static class UserTask implements FallbackFactory<UserTaskClient> {
+        @Override
+        public UserTaskClient create(Throwable cause) {
+            String reason = cause == null ? "unknown" : cause.getMessage();
+            return body -> {
+                log.warn("agri-user 农事任务生成降级, cause={}", reason);
+                return R.fail("用户服务暂不可用，任务未生成：" + reason);
             };
         }
     }

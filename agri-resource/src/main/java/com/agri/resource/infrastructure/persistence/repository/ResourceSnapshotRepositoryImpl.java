@@ -8,9 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/**
- * 资源快照仓储实现
- */
 @Repository
 public class ResourceSnapshotRepositoryImpl implements ResourceSnapshotRepository {
 

@@ -2,7 +2,7 @@ package com.agri.suitability.infrastructure.mq;
 
 import com.agri.contracts.event.EventTypes;
 import com.agri.suitability.application.ParcelRecalcDispatcher;
-import com.agri.suitability.infrastructure.persistence.mapper.EventConsumeLogMapper;
+import com.agri.suitability.infrastructure.persistence.mapper.SuitabilityEventConsumeLogMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -13,25 +13,22 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * 资源域事件监听：地块更新 / 环境指标更新 → 幂等去重 → 防抖触发自动重算
- */
 @Slf4j
 @Component
 public class ResourceEventListener {
 
-    private final EventConsumeLogMapper consumeLogMapper;
+    private final SuitabilityEventConsumeLogMapper consumeLogMapper;
     private final ParcelRecalcDispatcher recalcDispatcher;
     private final ObjectMapper objectMapper;
 
-    public ResourceEventListener(EventConsumeLogMapper consumeLogMapper, ParcelRecalcDispatcher recalcDispatcher,
+    public ResourceEventListener(SuitabilityEventConsumeLogMapper consumeLogMapper, ParcelRecalcDispatcher recalcDispatcher,
                                  ObjectMapper objectMapper) {
         this.consumeLogMapper = consumeLogMapper;
         this.recalcDispatcher = recalcDispatcher;
         this.objectMapper = objectMapper;
     }
 
-    @RabbitListener(queues = RabbitConfig.RESOURCE_EVENT_QUEUE)
+    @RabbitListener(queues = SuitabilityRabbitConfig.RESOURCE_EVENT_QUEUE)
     public void onMessage(Message message) {
         try {
             String body = new String(message.getBody(), StandardCharsets.UTF_8);

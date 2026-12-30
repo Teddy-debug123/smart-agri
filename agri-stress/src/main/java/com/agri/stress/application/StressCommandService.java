@@ -39,9 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 胁迫诊断命令服务（写侧）：实时流式诊断、回溯复盘、预胁迫推演、告警推送与快照回写
- */
 @Slf4j
 @Service
 public class StressCommandService {
@@ -76,9 +73,6 @@ public class StressCommandService {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * 执行一次诊断（实时 / 回溯）
-     */
     @Transactional
     public DiagnosisVO diagnose(DiagnoseRequest req) {
         String mode = req.getMode() == null ? "REALTIME" : req.getMode().toUpperCase();
@@ -118,9 +112,6 @@ public class StressCommandService {
         return run(ctx, mode, start, end, samples);
     }
 
-    /**
-     * MQ / 定时巡检触发的异步实时诊断
-     */
     @Async("stressExecutor")
     public void diagnoseAsync(Long parcelId, String mode) {
         try {
@@ -133,9 +124,6 @@ public class StressCommandService {
         }
     }
 
-    /**
-     * 预胁迫推演：消费 agri-env-forecast 的未来环境序列，输出预胁迫窗口
-     */
     @Transactional
     public PredictionVO predict(PredictRequest req) {
         ParcelContext ctx = contextService.resolve(req.getParcelId(), req.getCropName(), req.getGrowthStage());
@@ -189,8 +177,6 @@ public class StressCommandService {
                 outcome.getStressLevel());
         return vo;
     }
-
-    /* ---------------- 内部实现 ---------------- */
 
     private DiagnosisVO run(ParcelContext ctx, String mode, LocalDateTime start, LocalDateTime end,
                             List<MetricSample> samples) {

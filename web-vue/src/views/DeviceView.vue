@@ -173,7 +173,6 @@ onMounted(async () => {
     <PageHead
       eyebrow="DEVICE FLEET · HEARTBEAT & STATUS"
       title="设备监管"
-      desc="agri-device 统一管理传感器、水肥一体机与环流风机等设备台账、在线状态与心跳时间，为环境感知提供可信数据源。"
       service="agri-device"
       icon="device"
     >
@@ -294,7 +293,6 @@ onMounted(async () => {
             <Icon name="refresh" :size="14" /> {{ selected.status === 1 ? '置为离线' : '置为在线' }}
           </button>
         </div>
-        <p class="drawer-tip"><Icon name="info" :size="13" /> 状态切换与心跳上报都会经网关直达 agri-device，并在灵动岛生成同源任务记录。</p>
       </template>
     </DismissPanel>
   </section>

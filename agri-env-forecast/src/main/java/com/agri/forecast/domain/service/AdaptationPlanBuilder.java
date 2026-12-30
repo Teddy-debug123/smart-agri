@@ -14,9 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 调控预案生成：保守 / 节能 / 优先保作物 三套可切换方案
- */
 @Slf4j
 @Service
 public class AdaptationPlanBuilder {
@@ -59,9 +56,6 @@ public class AdaptationPlanBuilder {
         return p;
     }
 
-    /**
-     * @param intensity 0-节能 1-保守 2-全力
-     */
     private List<Map<String, Object>> actions(boolean heat, boolean humid, boolean drought, boolean lowLight,
                                               int intensity) {
         List<Map<String, Object>> actions = new ArrayList<>();

@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 作物适宜性参数配置（领域知识库：各指标最优区间/安全区间与权重）
- */
 @Data
 @TableName("t_crop_suitability_profile")
 public class CropSuitabilityProfile {

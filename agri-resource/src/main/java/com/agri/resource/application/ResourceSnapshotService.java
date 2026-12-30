@@ -14,9 +14,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * 资源快照应用服务：将地块基线固化为带版本/校验和的快照，支撑评估溯源
- */
 @Service
 public class ResourceSnapshotService {
 
@@ -32,7 +29,7 @@ public class ResourceSnapshotService {
         if (baseline == null || baseline.getParcel() == null) {
             throw new IllegalArgumentException("基线数据为空，无法生成快照");
         }
-        // 序列化纯基线内容（不含快照元数据），保证数据版本可复现
+
         baseline.setDataVersion(null);
         baseline.setSnapshotId(null);
         baseline.setSnapshotNo(null);

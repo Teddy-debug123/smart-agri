@@ -17,9 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 环境时序事件订阅：幂等去重 + 地块级防抖 → 异步触发实时流式诊断
- */
 @Slf4j
 @Component
 public class EnvEventSubscriber {

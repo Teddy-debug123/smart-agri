@@ -6,16 +6,13 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 地块资源变更事件负载
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ParcelUpdatedPayload {
 
     private Long parcelId;
     private String parcelNo;
-    /** CREATE / UPDATE / DELETE / SOIL_UPDATE / WEATHER_UPDATE */
+
     private String changeType;
     private Integer version;
     private String name;

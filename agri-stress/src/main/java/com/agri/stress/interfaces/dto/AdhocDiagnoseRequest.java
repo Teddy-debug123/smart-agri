@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * 沙盒诊断请求：用户自定义作物/生育期/数值序列，直接跑累积胁迫模型，不落库、不依赖真实设备
- */
 @Data
 @Schema(description = "沙盒胁迫诊断请求（不落库，结果仅供演示）")
 public class AdhocDiagnoseRequest {

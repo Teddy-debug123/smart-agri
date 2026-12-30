@@ -8,9 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * 单作物评估结果值对象
- */
 @Data
 public class CropEvaluation {
 

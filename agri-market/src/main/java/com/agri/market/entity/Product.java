@@ -18,21 +18,18 @@ public class Product {
 
     private Long farmId;
 
-    /** 关联种植批次，可为空 */
     private Long batchId;
 
     private String name;
 
     private BigDecimal price;
 
-    /** 计价单位：斤 / 箱 / kg */
     private String unit;
 
     private Integer stock;
 
     private String description;
 
-    /** 1-上架 0-下架 */
     private Integer status;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")

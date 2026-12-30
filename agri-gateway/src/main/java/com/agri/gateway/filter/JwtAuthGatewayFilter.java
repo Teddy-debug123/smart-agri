@@ -17,12 +17,6 @@ import reactor.core.publisher.Mono;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/**
- * 网关统一身份解析：
- * - 校验 JWT（签名 + 有效期），把 userId / role / username 注入内部请求头
- * - 抹掉客户端自带的 X-User-*，防伪造
- * - 游客只读：胁迫诊断、环境推演等写接口在网关直接拦截
- */
 @Component
 public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
 
@@ -41,7 +35,6 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
         String path = request.getURI().getPath();
         Map<String, Object> claims = parse(token(request));
 
-        // 只读接口对游客开放；写接口未登录直接 401，避免无效令牌阻塞浏览
         if (requiresLogin(request.getMethod(), path) && claims == null) {
             return reject(exchange, HttpStatus.UNAUTHORIZED, 40100, "游客仅可查看数据，请先登录后操作");
         }

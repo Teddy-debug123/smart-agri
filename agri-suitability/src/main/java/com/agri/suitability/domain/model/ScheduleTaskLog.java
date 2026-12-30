@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 定时评估任务执行记录
- */
 @Data
 @TableName("t_schedule_task_log")
 public class ScheduleTaskLog {

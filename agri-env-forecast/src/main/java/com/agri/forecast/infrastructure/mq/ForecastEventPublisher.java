@@ -13,9 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * 推演域事件发布器：任务完成 / 预案下发
- */
 @Slf4j
 @Component
 public class ForecastEventPublisher {

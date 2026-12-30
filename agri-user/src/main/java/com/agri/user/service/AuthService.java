@@ -28,9 +28,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * 账号体系：注册、登录、会话刷新、找回密码、资料与三方绑定视图
- */
 @Service
 public class AuthService {
 
@@ -40,7 +37,6 @@ public class AuthService {
     private final UserEventPublisher eventPublisher;
     private final UserSecurityProperties properties;
 
-    /** 找回密码验证码（演示环境内存态；生产替换为短信服务 + Redis） */
     private final Map<String, CodeEntry> resetCodes = new ConcurrentHashMap<>();
 
     public AuthService(UserMapper userMapper, UserOAuthMapper oauthMapper, TokenService tokenService,
@@ -179,7 +175,7 @@ public class AuthService {
         String account = username.trim();
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUsername, account).last("limit 1"));
         if (user == null) {
-            // 不暴露账号是否存在
+
             return resetCodeResult(null);
         }
         CodeEntry entry = new CodeEntry();

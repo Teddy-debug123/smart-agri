@@ -9,9 +9,6 @@ import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 土壤基础元数据命令
- */
 @Data
 public class SoilProfileRequest {
 

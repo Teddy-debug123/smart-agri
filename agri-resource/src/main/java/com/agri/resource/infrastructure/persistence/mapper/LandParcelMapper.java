@@ -6,9 +6,6 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 
-/**
- * 地块台账 Mapper
- */
 public interface LandParcelMapper extends BaseMapper<LandParcel> {
 
     @Insert("INSERT INTO t_land_parcel_archive (parcel_id, parcel_no, farm_id, user_id, name, area, address, crop_type, " +

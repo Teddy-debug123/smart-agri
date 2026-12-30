@@ -9,9 +9,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.Collections;
 
-/**
- * OpenAPI 3.0 文档配置
- */
 @Configuration
 public class OpenApiConfig {
 

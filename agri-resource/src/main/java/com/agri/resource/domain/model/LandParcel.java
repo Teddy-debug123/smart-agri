@@ -9,10 +9,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 地块台账聚合根 LandParcel
- * <p>聚合内维护地块基础信息、土壤/气象元数据引用及数据版本；任何变更产生地块变更领域事件。</p>
- */
 @Data
 @TableName("t_land_parcel")
 public class LandParcel {
@@ -32,9 +28,9 @@ public class LandParcel {
     private Integer status;
     private BigDecimal longitude;
     private BigDecimal latitude;
-    /** 数据版本（乐观锁） */
+
     private Integer version;
-    /** 数据来源：BASELINE/MANUAL/IMPORT/API */
+
     private String source;
     private String traceId;
     private String createdBy;

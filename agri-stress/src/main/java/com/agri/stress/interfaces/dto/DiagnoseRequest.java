@@ -5,9 +5,6 @@ import lombok.Data;
 
 import javax.validation.constraints.NotNull;
 
-/**
- * 胁迫诊断请求：支持实时（REALTIME）与自定义区间回溯（RETRO）
- */
 @Data
 @Schema(description = "胁迫诊断请求")
 public class DiagnoseRequest {

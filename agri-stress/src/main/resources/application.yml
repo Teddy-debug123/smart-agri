@@ -6,11 +6,11 @@ spring:
     name: agri-stress
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/agri_stress?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://192.168.228.128:3306/agri_stress?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456
+    password: 123
   rabbitmq:
-    host: 127.0.0.1
+    host: 192.168.228.128
     port: 5672
     username: guest
     password: guest
@@ -35,7 +35,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: 192.168.228.128:8848
     sentinel:
       eager: true
       transport:
@@ -77,23 +77,23 @@ management:
 
 agri:
   stress:
-    # 诊断窗口：默认回溯时长（小时）与事件合并窗口
+    # 璇婃柇绐楀彛锛氶粯璁ゅ洖婧椂闀匡紙灏忔椂锛変笌浜嬩欢鍚堝苟绐楀彛
     realtime-lookback-hours: 6
     retro-max-hours: 168
     mq-debounce-seconds: 60
-    # 脏数据甄别：单点跳变比例上限、最少有效样本数
+    # 鑴忔暟鎹攧鍒細鍗曠偣璺冲彉姣斾緥涓婇檺銆佹渶灏戞湁鏁堟牱鏈暟
     dirty-max-jump-ratio: 0.6
     dirty-min-valid-samples: 3
-    # 自动巡检：默认每 5 分钟对最新采集时刻做一次实时诊断
+    # 鑷姩宸℃锛氶粯璁ゆ瘡 5 鍒嗛挓瀵规渶鏂伴噰闆嗘椂鍒诲仛涓€娆″疄鏃惰瘖鏂?
     auto-scan-enabled: true
     auto-scan-cron: "0 */5 * * * ?"
-    # 降级：依赖不可用时回退传统阈值告警模式
+    # 闄嶇骇锛氫緷璧栦笉鍙敤鏃跺洖閫€浼犵粺闃堝€煎憡璀︽ā寮?
     degrade-to-threshold: true
     sentinel:
       flow-qps: 30
-    # 作物耐受参数 / 生育期阈值（可由 Nacos 同 key 覆盖，无需改代码）
+    # 浣滅墿鑰愬彈鍙傛暟 / 鐢熻偛鏈熼槇鍊硷紙鍙敱 Nacos 鍚?key 瑕嗙洊锛屾棤闇€鏀逛唬鐮侊級
     tolerance-profiles:
-      - crop: 番茄
+      - crop: 鐣寗
         stage: DEFAULT
         heat-high: 32
         heat-warn-minutes: 45
@@ -110,8 +110,8 @@ agri:
         humid-high: 88
         humid-warn-minutes: 45
         humid-severe-minutes: 90
-      - crop: 番茄
-        stage: 结果期
+      - crop: 鐣寗
+        stage: 缁撴灉鏈?
         heat-high: 30
         heat-warn-minutes: 30
         heat-severe-minutes: 90
@@ -127,7 +127,7 @@ agri:
         humid-high: 85
         humid-warn-minutes: 30
         humid-severe-minutes: 75
-      - crop: 黄瓜
+      - crop: 榛勭摐
         stage: DEFAULT
         heat-high: 33
         heat-warn-minutes: 60
@@ -144,7 +144,7 @@ agri:
         humid-high: 90
         humid-warn-minutes: 45
         humid-severe-minutes: 90
-      - crop: 生菜
+      - crop: 鐢熻彍
         stage: DEFAULT
         heat-high: 28
         heat-warn-minutes: 30
@@ -161,7 +161,7 @@ agri:
         humid-high: 85
         humid-warn-minutes: 30
         humid-severe-minutes: 75
-      - crop: 苹果
+      - crop: 鑻规灉
         stage: DEFAULT
         heat-high: 35
         heat-warn-minutes: 90

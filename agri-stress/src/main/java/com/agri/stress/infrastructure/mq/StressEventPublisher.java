@@ -13,9 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * 胁迫域事件发布器（标准信封 + 持久化消息）
- */
 @Slf4j
 @Component
 public class StressEventPublisher {

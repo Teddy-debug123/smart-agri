@@ -1233,13 +1233,6 @@
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
-.sy-text {
-  max-width: 46ch;
-  margin: 24px auto 0;
-  font-size: 12.5px;
-  line-height: 1.9;
-  opacity: 0.86;
-}
 .sy-cta {
   display: flex;
   flex-wrap: wrap;
@@ -1431,8 +1424,7 @@
     display: none;
   }
   .se-text,
-  .dg-text,
-  .sy-text {
+  .dg-text {
     font-size: 12.5px;
   }
   .sy-word {

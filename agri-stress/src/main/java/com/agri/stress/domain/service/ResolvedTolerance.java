@@ -2,9 +2,6 @@ package com.agri.stress.domain.service;
 
 import com.agri.stress.infrastructure.config.StressToleranceProperties;
 
-/**
- * 生效耐受参数：暴露阈值与累积判定分钟数，供模型计算
- */
 public class ResolvedTolerance {
 
     private final StressToleranceProperties.ToleranceProfile profile;

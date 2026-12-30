@@ -8,9 +8,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 
 import java.util.Map;
 
-/**
- * 远程调用设备服务：校验设备是否注册、刷新心跳；不可用时降级放行
- */
 @FeignClient(name = "agri-device", fallback = DeviceClientFallback.class)
 public interface DeviceClient {
 

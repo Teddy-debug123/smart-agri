@@ -8,9 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 推演整体结果
- */
 @Data
 public class ForecastOutcome {
 

@@ -7,9 +7,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-/**
- * 解析请求头中的 JWT，写入 UserContext；未登录请求不拦截，由业务自行判断
- */
 public class UserInfoInterceptor implements HandlerInterceptor {
 
     @Override

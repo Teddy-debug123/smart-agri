@@ -4,9 +4,6 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-/**
- * 账号安全与三方授权参数（统一托管 Nacos，支持动态刷新）
- */
 @Data
 @Component
 @ConfigurationProperties(prefix = "agri.user")

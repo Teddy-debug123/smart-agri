@@ -25,9 +25,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 环境指标 REST 接口：上报（命令）与查询统计（查询）
- */
 @RestController
 @Tag(name = "环境指标", description = "传感器/人工环境指标上报、分页查询、最新值与统计")
 @RequestMapping("/api/v1/env-metrics")

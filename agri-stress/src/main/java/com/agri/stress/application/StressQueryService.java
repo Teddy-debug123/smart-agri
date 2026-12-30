@@ -27,9 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 胁迫诊断查询服务（读侧，CQRS 读模型）
- */
 @Service
 public class StressQueryService {
 
@@ -110,9 +107,6 @@ public class StressQueryService {
                 .map(StressAssembler::toPrescription).collect(Collectors.toList());
     }
 
-    /**
-     * 时序画布：最新采集时刻锚点 + 回溯窗口多通道曲线 + 胁迫色带 + 生效阈值
-     */
     public TimelineVO timeline(Long parcelId, int hours) {
         int span = Math.max(1, Math.min(hours, 168));
         LocalDateTime anchor = contextService.latestAnchor(parcelId);
@@ -175,9 +169,6 @@ public class StressQueryService {
         return vo;
     }
 
-    /**
-     * 统计概览：等级分布、类型分布、均累积指数、待下发处方
-     */
     public Map<String, Object> overview() {
         List<StressDiagnosis> recent = diagnosisMapper.selectList(new LambdaQueryWrapper<StressDiagnosis>()
                 .orderByDesc(StressDiagnosis::getId).last("limit 200"));

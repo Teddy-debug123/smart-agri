@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 环境指标（传感器/人工采集）DTO
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class EnvMetricDTO {

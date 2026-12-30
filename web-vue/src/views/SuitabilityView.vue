@@ -390,7 +390,6 @@ onMounted(async () => {
     <PageHead
       eyebrow="CROP SUITABILITY ENGINE · ASSESSMENT WORKSPACE"
       title="作物适宜性评估"
-      desc="agri-suitability 拉取资源基线，按温度、湿度、土壤、光照、pH、CO₂ 与有机质七维度加权评分，输出种植区划、风险预警并回写资源台账。"
       service="agri-suitability"
       icon="spark"
     >
@@ -653,7 +652,6 @@ onMounted(async () => {
           <div class="panel-head">
             <div>
               <h3>作物参数知识库</h3>
-              <p>agri-suitability 内置的适宜区间，用于维度评分与风险判定。</p>
             </div>
           </div>
           <div class="crop-pills">

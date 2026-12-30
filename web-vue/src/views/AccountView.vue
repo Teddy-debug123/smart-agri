@@ -101,7 +101,6 @@ onMounted(async () => {
     <PageHead
       eyebrow="AGRI-USER · ACCOUNT"
       title="个人中心"
-      desc="账号资料、QQ / 微信三方绑定与农事任务统一管理，登录态在导航栏全局同步。"
       service="agri-user"
       icon="user"
     >
@@ -183,7 +182,7 @@ onMounted(async () => {
 
         <section class="panel account-card tasks">
           <div class="panel-head">
-            <div><h3>我的农事任务</h3><p>来自 agri-stress 处方与 agri-env-forecast 预案下发</p></div>
+            <div><h3>我的农事任务</h3></div>
             <button type="button" class="link-btn" @click="loadTasks"><Icon name="refresh" :size="12" />刷新</button>
           </div>
           <div v-if="!tasks.length" class="empty-inline">{{ tasksLoading ? '加载中…' : '暂无农事任务' }}</div>

@@ -32,26 +32,12 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * 商城业务：购物车 + 下单（幂等）
- *
- * 幂等实现思路（没有引入 Redis，只用 MySQL 就能保证）：
- * 1. t_order.request_no 建唯一索引，同一个幂等键只可能落一条订单；
- * 2. 下单先查 request_no，命中就直接把原订单返回（replayed=true），不再扣库存；
- * 3. 没命中才插订单，插入时若撞唯一索引（并发两个相同请求），捕获 DuplicateKeyException 后回查并返回原订单；
- * 4. 扣库存用 `UPDATE ... WHERE stock >= ?` 原子扣减，扣不动就抛异常回滚整笔事务（订单一起回滚）。
- *
- * 幂等键来源：请求头 X-Request-Id 优先，其次是 body 里的 requestNo；
- * 两个都没传时，按「买家 + 商品 + 数量 + 30 秒时间窗」自动生成一个，防止前端连点重复下单。
- */
 @Slf4j
 @Service
 public class MarketService {
 
-    /** 未显式传幂等键时，自动幂等键的时间窗（毫秒） */
     private static final long AUTO_KEY_WINDOW_MS = 30_000L;
 
-    /** 幂等键最大长度（t_order.request_no 是 varchar(64)） */
     private static final int MAX_KEY_LENGTH = 64;
 
     @Autowired
@@ -66,11 +52,6 @@ public class MarketService {
     @Autowired
     private UserClient userClient;
 
-    // ------------------------------------------------------------------ 购物车
-
-    /**
-     * 加入购物车：同商品重复加购则累加数量
-     */
     @Transactional(rollbackFor = Exception.class)
     public CartItemView addToCart(Long buyerParam, Long productId, Integer quantity) {
         Long buyerId = currentBuyer(buyerParam);
@@ -98,7 +79,7 @@ public class MarketService {
                 cartMapper.insert(item);
                 return toView(item, product);
             } catch (DuplicateKeyException e) {
-                // 并发加购：唯一索引挡住后改成累加
+
                 cartMapper.increase(buyerId, productId, qty);
             }
         } else {
@@ -110,9 +91,6 @@ public class MarketService {
         return toView(latest, product);
     }
 
-    /**
-     * 购物车列表（带商品价格、库存、小计）
-     */
     public Map<String, Object> listCart(Long buyerParam) {
         Long buyerId = currentBuyer(buyerParam);
         List<CartItem> items = cartMapper.selectList(new LambdaQueryWrapper<CartItem>()
@@ -144,9 +122,6 @@ public class MarketService {
         return map;
     }
 
-    /**
-     * 修改购物车数量，quantity <= 0 视为删除
-     */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> updateCartQuantity(Long buyerParam, Long itemId, Integer quantity) {
         Long buyerId = currentBuyer(buyerParam);
@@ -181,17 +156,14 @@ public class MarketService {
         return listCart(buyerId);
     }
 
-    // ------------------------------------------------------------------ 下单
-
-    /**
-     * 直接下单（幂等）
-     */
     @Transactional(rollbackFor = Exception.class)
-    public Order createOrder(Long buyerParam, Long productId, Integer quantity, String buyerName, String requestNo) {
-        if (productId == null || quantity == null || quantity <= 0) {
+    public Order createOrder(Order req, String requestNo) {
+        if (req == null || req.getProductId() == null || req.getQuantity() == null || req.getQuantity() <= 0) {
             throw new BizException("商品与购买数量不能为空");
         }
-        Long buyerId = currentBuyer(buyerParam);
+        Long buyerId = currentBuyer(req.getBuyerId());
+        Long productId = req.getProductId();
+        Integer quantity = req.getQuantity();
         String key = resolveKey(requestNo, buyerId + ":" + productId + ":" + quantity);
 
         Order old = orderMapper.selectByRequestNo(key);
@@ -201,11 +173,13 @@ public class MarketService {
             return old;
         }
 
+        validateReceiver(req.getReceiverName(), req.getReceiverPhone(), req.getReceiverAddress());
         Product product = requireOnSaleProduct(productId);
         checkStock(product, quantity);
-        String finalBuyerName = resolveBuyerName(buyerId, buyerName);
+        String finalBuyerName = resolveBuyerName(buyerId, req.getBuyerName());
 
-        Order order = insertOrderIfAbsent(buildOrder(product, buyerId, finalBuyerName, quantity, key));
+        Order order = insertOrderIfAbsent(buildOrder(product, buyerId, finalBuyerName, quantity, key,
+                req.getReceiverName(), req.getReceiverPhone(), req.getReceiverAddress()));
         if (Boolean.TRUE.equals(order.getReplayed())) {
             return order;
         }
@@ -213,11 +187,33 @@ public class MarketService {
         return order;
     }
 
-    /**
-     * 订单付款：把勾选的「待付款」订单改成「已付款」，只更新待付款状态，重复付款不会二次扣款
-     */
     @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> payOrders(Long buyerParam, List<Long> orderIds) {
+    public Order updateStatus(Long orderId, Integer status) {
+        if (orderId == null || status == null || status < 0 || status > 2) {
+            throw new BizException("订单状态不合法");
+        }
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BizException("订单不存在");
+        }
+        int current = order.getStatus() == null ? 0 : order.getStatus();
+        if (current == status) {
+            return order;
+        }
+        if (status == 2 && current != 2) {
+            int qty = order.getQuantity() == null ? 0 : order.getQuantity();
+            if (qty > 0) {
+                productMapper.restoreStock(order.getProductId(), qty);
+                log.info("订单取消回补库存：orderNo={}, productId={}, qty={}", order.getOrderNo(), order.getProductId(), qty);
+            }
+        }
+        order.setStatus(status);
+        orderMapper.updateById(order);
+        return order;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> payOrders(Long buyerParam, List<Long> orderIds, String payMethod) {
         Long buyerId = currentBuyer(buyerParam);
         List<Long> ids = orderIds == null ? new ArrayList<>() : orderIds.stream()
                 .filter(Objects::nonNull)
@@ -250,11 +246,15 @@ public class MarketService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<Long> payableIds = payable.stream().map(Order::getId).collect(Collectors.toList());
-        int updated = orderMapper.update(null, new LambdaUpdateWrapper<Order>()
+        LambdaUpdateWrapper<Order> update = new LambdaUpdateWrapper<Order>()
                 .in(Order::getId, payableIds)
                 .eq(Order::getBuyerId, buyerId)
                 .eq(Order::getStatus, 0)
-                .set(Order::getStatus, 1));
+                .set(Order::getStatus, 1);
+        if (payMethod != null && !payMethod.trim().isEmpty()) {
+            update.set(Order::getPayMethod, payMethod.trim().toUpperCase());
+        }
+        int updated = orderMapper.update(null, update);
 
         log.info("订单付款：buyerId={}, 勾选 {} 单, 待付款 {} 单, 实际更新 {} 单, 金额 {}",
                 buyerId, ids.size(), payableIds.size(), updated, amount);
@@ -264,13 +264,9 @@ public class MarketService {
         return result;
     }
 
-    /**
-     * 购物车结算：一件商品一条订单，整批同一事务；幂等键按「批次键#商品 id」拆分，重复提交不会重复下单
-     *
-     * @param itemIds 只结算勾选的条目，传空表示整车结算
-     */
     @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> checkoutCart(Long buyerParam, String requestNo, List<Long> itemIds) {
+    public Map<String, Object> checkoutCart(Long buyerParam, String requestNo, List<Long> itemIds,
+                                            String receiverName, String receiverPhone, String receiverAddress) {
         Long buyerId = currentBuyer(buyerParam);
         List<Long> ids = itemIds == null ? new ArrayList<>() : itemIds.stream()
                 .filter(Objects::nonNull)
@@ -280,13 +276,14 @@ public class MarketService {
         String seed = "cart:" + buyerId + (ids.isEmpty() ? "" : ":" + ids);
         String batchKey = resolveKey(requestNo, seed);
 
-        // 先按「批次键#」回查：这批结算如果已经做过了，直接把原订单返回，不再动购物车
         List<Order> done = orderMapper.selectByRequestPrefix(escapeLike(baseKey(batchKey) + "#"));
         if (!done.isEmpty()) {
             done.forEach(o -> o.setReplayed(true));
             log.info("购物车结算幂等命中，返回原订单 {} 条：batchKey={}", done.size(), batchKey);
             return cartResult(done);
         }
+
+        validateReceiver(receiverName, receiverPhone, receiverAddress);
 
         LambdaQueryWrapper<CartItem> wrapper = new LambdaQueryWrapper<CartItem>()
                 .eq(CartItem::getBuyerId, buyerId)
@@ -311,7 +308,8 @@ public class MarketService {
             }
             Product product = requireOnSaleProduct(item.getProductId());
             checkStock(product, item.getQuantity());
-            Order order = insertOrderIfAbsent(buildOrder(product, buyerId, buyerName, item.getQuantity(), itemKey));
+            Order order = insertOrderIfAbsent(buildOrder(product, buyerId, buyerName, item.getQuantity(), itemKey,
+                    receiverName, receiverPhone, receiverAddress));
             orders.add(order);
             if (Boolean.TRUE.equals(order.getReplayed())) {
                 continue;
@@ -331,9 +329,6 @@ public class MarketService {
         return cartResult(orders);
     }
 
-    /**
-     * 结算结果统一结构
-     */
     private Map<String, Object> cartResult(List<Order> orders) {
         BigDecimal total = orders.stream()
                 .map(o -> o.getAmount() == null ? BigDecimal.ZERO : o.getAmount())
@@ -348,9 +343,8 @@ public class MarketService {
         return map;
     }
 
-    // ------------------------------------------------------------------ 内部方法
-
-    private Order buildOrder(Product product, Long buyerId, String buyerName, Integer quantity, String requestNo) {
+    private Order buildOrder(Product product, Long buyerId, String buyerName, Integer quantity, String requestNo,
+                             String receiverName, String receiverPhone, String receiverAddress) {
         Order order = new Order();
         order.setOrderNo("AG" + IdUtil.getSnowflakeNextIdStr());
         order.setProductId(product.getId());
@@ -360,14 +354,33 @@ public class MarketService {
         order.setQuantity(quantity);
         order.setAmount(product.getPrice().multiply(BigDecimal.valueOf(quantity)));
         order.setStatus(0);
+        order.setReceiverName(receiverName.trim());
+        order.setReceiverPhone(receiverPhone.trim());
+        order.setReceiverAddress(receiverAddress.trim());
         order.setCreateTime(LocalDateTime.now());
         order.setRequestNo(requestNo);
         return order;
     }
 
-    /**
-     * 插订单：撞 request_no 唯一索引说明并发重复提交，回查原订单返回（replayed=true）
-     */
+    private void validateReceiver(String receiverName, String receiverPhone, String receiverAddress) {
+        if (receiverName == null || receiverName.trim().isEmpty()) {
+            throw new BizException("请填写收件人姓名");
+        }
+        if (receiverPhone == null || receiverPhone.trim().isEmpty()) {
+            throw new BizException("请填写收货手机号");
+        }
+        String phone = receiverPhone.trim();
+        if (!phone.matches("^1[3-9]\\d{9}$")) {
+            throw new BizException("请填写正确的手机号");
+        }
+        if (receiverAddress == null || receiverAddress.trim().length() < 6) {
+            throw new BizException("请填写完整的收货地址");
+        }
+        if (receiverAddress.trim().length() > 200) {
+            throw new BizException("收货地址请控制在 200 字以内");
+        }
+    }
+
     private Order insertOrderIfAbsent(Order order) {
         try {
             orderMapper.insert(order);
@@ -383,9 +396,6 @@ public class MarketService {
         }
     }
 
-    /**
-     * 原子扣库存：库存不足时返回 0，由调用方抛异常回滚
-     */
     private void deductStock(Product product, Integer quantity) {
         int rows = productMapper.deductStock(product.getId(), quantity);
         if (rows == 0) {
@@ -448,9 +458,6 @@ public class MarketService {
         return fallback != null ? fallback : "用户" + buyerId;
     }
 
-    /**
-     * 幂等键：显式传入优先；没传就按内容 + 30 秒窗口自动生成，挡住连点
-     */
     private String resolveKey(String requestNo, String contentSeed) {
         String key = requestNo == null ? null : requestNo.trim();
         if (key != null && !key.isEmpty()) {
@@ -463,23 +470,14 @@ public class MarketService {
         return "auto-" + DigestUtil.md5Hex(contentSeed + ":" + bucket);
     }
 
-    /**
-     * 购物车结算的每件商品一个幂等键：批次键太长时先哈希，保证不超过 64 位
-     */
     private String itemKey(String batchKey, Long productId) {
         return baseKey(batchKey) + "#" + productId;
     }
 
-    /**
-     * 批次键归一化：超过 40 位先 MD5，留出 "#商品id" 的位置，整体不超过 request_no 的 64 位
-     */
     private String baseKey(String batchKey) {
         return batchKey.length() > 40 ? DigestUtil.md5Hex(batchKey) : batchKey;
     }
 
-    /**
-     * LIKE 前缀查询前转义通配符，避免用户传的幂等键里的 % _ 变成通配
-     */
     private String escapeLike(String raw) {
         return raw.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }

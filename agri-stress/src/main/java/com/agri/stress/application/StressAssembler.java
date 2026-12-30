@@ -14,9 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * 领域对象 → 视图对象 装配器
- */
 public final class StressAssembler {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

@@ -16,9 +16,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.Map;
 
-/**
- * 账号体系接口：注册 / 登录 / 刷新 / 单点退出 / 个人资料 / 密码找回
- */
 @RestController
 @RequestMapping("/users")
 public class AuthController {
@@ -92,7 +89,7 @@ public class AuthController {
             try {
                 return Long.valueOf(header);
             } catch (NumberFormatException ignore) {
-                // 落到令牌解析
+
             }
         }
         String auth = request.getHeader("Authorization");

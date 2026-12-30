@@ -7,10 +7,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-/**
- * 写接口角色校验：游客只读；诊断、处方下发要求农户或管理员
- * 网关已做统一拦截，这里作为直连端口的第二道防线
- */
 public class RoleGuardInterceptor implements HandlerInterceptor {
 
     @Override
@@ -19,7 +15,7 @@ public class RoleGuardInterceptor implements HandlerInterceptor {
             return true;
         }
         String path = request.getRequestURI();
-        // 内部预胁迫推演由 agri-env-forecast 服务调用，不校验终端用户角色
+
         if (path.startsWith("/api/v1/stress/predict")) {
             return true;
         }

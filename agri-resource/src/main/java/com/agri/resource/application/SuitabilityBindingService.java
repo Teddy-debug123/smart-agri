@@ -17,9 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * 适宜性评估结果绑定服务：接收 Feign 回写与 MQ 事件回写，按评估时间/编号幂等去重
- */
 @Slf4j
 @Service
 public class SuitabilityBindingService {
@@ -60,7 +57,7 @@ public class SuitabilityBindingService {
             log.info("评估结果绑定已创建 parcelId={}, assessmentNo={}, source={}", dto.getParcelId(), dto.getAssessmentNo(), source);
             return ResourceAssembler.toBindingDTO(binding);
         }
-        // 乱序事件保护：旧评估结果不覆盖新结果；同一评估编号重复投递直接幂等返回
+
         if (Objects.equals(existing.getAssessmentNo(), dto.getAssessmentNo())) {
             log.info("评估结果绑定已存在，幂等忽略 parcelId={}, assessmentNo={}", dto.getParcelId(), dto.getAssessmentNo());
             return ResourceAssembler.toBindingDTO(existing);

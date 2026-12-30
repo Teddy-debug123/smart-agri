@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 推演任务（状态持久化，异步排队执行）
- */
 @Data
 @TableName("t_forecast_task")
 public class ForecastTask {
@@ -20,7 +17,7 @@ public class ForecastTask {
     private Long parcelId;
     private Integer horizonHours;
     private String scenario;
-    /** QUEUED / RUNNING / DONE / FAILED */
+
     private String status;
     private Integer progress;
     private String confidenceLevel;

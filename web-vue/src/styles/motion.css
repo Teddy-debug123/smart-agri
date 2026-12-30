@@ -951,6 +951,31 @@
   border-color: var(--line-strong);
   background: var(--brand-soft);
 }
+/* 单条任务移除按钮：默认半透明，悬停变红 */
+.task-drop {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+.island-task:hover .task-drop {
+  opacity: 1;
+}
+.task-drop:hover {
+  color: #b4423a;
+  background: rgba(180, 66, 58, 0.1);
+  border-color: rgba(180, 66, 58, 0.25);
+}
 .island-task.is-error {
   border-color: var(--rose-soft);
   background: var(--rose-soft);

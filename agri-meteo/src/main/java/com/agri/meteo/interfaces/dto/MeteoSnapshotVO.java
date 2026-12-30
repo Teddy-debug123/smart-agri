@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * 区域气象快照：实况 + 历史 + 未来预报 + 7 日，一次请求供页面首屏使用
- */
 @Data
 @Schema(description = "区域气象快照")
 public class MeteoSnapshotVO {

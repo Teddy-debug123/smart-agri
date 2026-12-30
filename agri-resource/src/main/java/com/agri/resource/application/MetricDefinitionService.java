@@ -13,9 +13,6 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * 指标元数据服务：统一指标口径解析（编码/中文名）与有效范围校验
- */
 @Service
 public class MetricDefinitionService {
 
@@ -32,9 +29,6 @@ public class MetricDefinitionService {
                 .stream().map(ResourceAssembler::toMetricDefinitionDTO).collect(Collectors.toList());
     }
 
-    /**
-     * 按编码或中文名解析指标定义
-     */
     public MetricDefinition resolve(String codeOrName) {
         if (StrUtil.isBlank(codeOrName)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "指标不能为空");

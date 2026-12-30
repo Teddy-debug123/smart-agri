@@ -46,9 +46,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/**
- * 适宜性评估命令服务：拉取资源基线 → 评分/区划/风险计算 → 落库 → Feign 回写绑定 → 发布领域事件
- */
 @Slf4j
 @Service
 public class AssessmentCommandService {
@@ -79,9 +76,6 @@ public class AssessmentCommandService {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * 带 Idempotency-Key 的命令入口，重复请求返回首次评估结果
-     */
     @Transactional(rollbackFor = Exception.class)
     public AssessmentDTO evaluateIdempotent(Long parcelId, String cropName, String triggerType, boolean force,
                                             String idempotencyKey) {
@@ -123,9 +117,6 @@ public class AssessmentCommandService {
         }
     }
 
-    /**
-     * 核心评估流程
-     */
     @Transactional(rollbackFor = Exception.class)
     public AssessmentDTO evaluate(Long parcelId, String cropName, String triggerType, boolean force, String ignoredKey) {
         return doEvaluate(parcelId, cropName, triggerType, force);
@@ -154,7 +145,6 @@ public class AssessmentCommandService {
                 .filter(e -> matchesCrop(e.getProfile(), desiredPrimary))
                 .findFirst().orElse(evaluations.get(0));
 
-        // 数据版本幂等：基线版本与主作物未变化时跳过重算（定时核对/事件重复触发保护）
         SuitabilityAssessment latest = latestAssessment(parcelId);
         if (!force && latest != null
                 && Objects.equals(latest.getResourceDataVersion(), baseline.getDataVersion())
@@ -241,7 +231,6 @@ public class AssessmentCommandService {
             }
         }
 
-        // 1) 同步回写绑定到 agri-resource（失败不阻断，由下方领域事件兜底补偿）
         SuitabilityBindingDTO binding = new SuitabilityBindingDTO();
         binding.setParcelId(parcelId);
         binding.setAssessmentId(entity.getId());
@@ -266,7 +255,6 @@ public class AssessmentCommandService {
             log.warn("评估绑定 Feign 回写异常 parcelId={}, err={}，等待事件补偿", parcelId, e.getMessage());
         }
 
-        // 2) 发布评估完成事件（资源服务消费做幂等兜底绑定）
         SuitabilityEvaluatedPayload evaluated = new SuitabilityEvaluatedPayload();
         evaluated.setParcelId(parcelId);
         evaluated.setAssessmentId(entity.getId());
@@ -282,7 +270,6 @@ public class AssessmentCommandService {
         evaluated.setAssessmentVersion(entity.getVersion());
         eventPublisher.publish(EventTypes.SUITABILITY_EVALUATED, evaluated);
 
-        // 3) 存在风险时发布风险预警事件
         if (!riskEntities.isEmpty()) {
             RiskWarningPayload riskPayload = new RiskWarningPayload();
             riskPayload.setParcelId(parcelId);

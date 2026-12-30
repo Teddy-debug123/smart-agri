@@ -1,8 +1,5 @@
 package com.agri.contracts.common;
 
-/**
- * 全域统一错误码：2xxxx/4xxxx/5xxxx 分段，业务码可按模块扩展
- */
 public enum ErrorCode {
 
     SUCCESS(200, "ok"),

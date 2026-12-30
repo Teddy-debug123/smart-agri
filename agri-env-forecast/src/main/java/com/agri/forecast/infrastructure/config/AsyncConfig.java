@@ -4,9 +4,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-/**
- * 推演异步线程池：批量地块并行推演 + 限流隔离
- */
 @Configuration
 public class AsyncConfig {
 

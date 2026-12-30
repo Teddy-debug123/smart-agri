@@ -8,9 +8,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-/**
- * 远程调用 agri-device：读取通风/灌溉/遮阳执行器实时状态
- */
 @FeignClient(name = "agri-device", fallbackFactory = DeviceClientFallback.class)
 public interface DeviceClient {
 

@@ -374,7 +374,6 @@ onBeforeUnmount(() => {
     <PageHead
       eyebrow="REGIONAL METEO · FIELD STRESS"
       title="区域气象 & 大田胁迫预演"
-      desc="按城市/区县或经纬度锁定地区，以区域气象作为唯一边界输入驱动大田胁迫模型；顶部地区检索、左侧气象实况与时序、右侧大田胁迫模拟与农事处方，底部一键同步至环境推演。"
       service="agri-meteo"
       icon="cloud"
     >

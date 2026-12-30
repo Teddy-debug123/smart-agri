@@ -10,9 +10,6 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * agri-farm 降级：地块信息不可用时返回空，诊断使用默认作物参数
- */
 @Slf4j
 @Component
 public class FarmClientFallback implements FallbackFactory<FarmClient> {

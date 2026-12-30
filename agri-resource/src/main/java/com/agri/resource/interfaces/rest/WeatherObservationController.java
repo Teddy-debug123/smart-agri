@@ -18,9 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
 
-/**
- * 气象环境基础元数据接口
- */
 @RestController
 @Tag(name = "气象元数据", description = "气象观测数据采集与查询")
 @RequestMapping("/api/v1/weather-observations")

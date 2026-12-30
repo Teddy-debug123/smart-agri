@@ -44,9 +44,6 @@ import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 推演命令服务（写侧）：任务排队、异步推演、预胁迫协同、预案生成、风险预告
- */
 @Slf4j
 @Service
 public class ForecastCommandService {
@@ -111,9 +108,6 @@ public class ForecastCommandService {
                 Collections.emptyList());
     }
 
-    /**
-     * 同步/异步执行推演任务（受并发闸门限制）
-     */
     public void execute(Long taskId) {
         ForecastTask task = taskMapper.selectById(taskId);
         if (task == null) {

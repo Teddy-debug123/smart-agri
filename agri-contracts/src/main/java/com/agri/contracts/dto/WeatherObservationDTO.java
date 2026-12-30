@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 气象环境基础元数据 DTO
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class WeatherObservationDTO {

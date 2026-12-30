@@ -10,9 +10,6 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 地块台账仓储实现（MyBatis-Plus 适配器）
- */
 @Repository
 public class LandParcelRepositoryImpl implements LandParcelRepository {
 

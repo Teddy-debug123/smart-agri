@@ -20,9 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
 
-/**
- * 土壤基础元数据接口
- */
 @RestController
 @Tag(name = "土壤元数据", description = "土壤理化指标采集与查询")
 @RequestMapping("/api/v1/soil-profiles")

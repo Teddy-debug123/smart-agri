@@ -18,6 +18,7 @@ export const taskState = reactive({
 
 let anchorEl = null;
 const timers = new Map();
+const watchdogs = new Map();
 let collapseTimer = 0;
 let noticeTimer = 0;
 
@@ -57,6 +58,16 @@ function clearTaskTimer(id) {
   if (t) {
     clearInterval(t);
     timers.delete(id);
+  }
+  clearTaskWatchdog(id);
+}
+
+/** 看门狗：真实请求异常结束但没走 complete/fail 时，避免任务永久挂在“运行中” */
+function clearTaskWatchdog(id) {
+  const w = watchdogs.get(id);
+  if (w) {
+    clearTimeout(w);
+    watchdogs.delete(id);
   }
 }
 
@@ -118,6 +129,13 @@ export function startTask(meta = {}) {
     }
   }, 140);
   timers.set(id, timer);
+  const watchdog = setTimeout(() => {
+    const t2 = taskState.tasks.find((item) => item.id === id);
+    if (t2 && t2.status === 'running') {
+      failTask(id, '请求超时，任务已结束（可移除）');
+    }
+  }, 120000);
+  watchdogs.set(id, watchdog);
   return id;
 }
 
@@ -188,8 +206,7 @@ export async function trackTask(meta, work) {
   }
 }
 
-/** 轻量胶囊通知（替代旧版右下角 toast） */
-export function notify(message, kind = 'success', meta = {}) {
+/** 轻量胶囊通知（替代旧版右下角 toast） */export function notify(message, kind = 'success', meta = {}) {
   const item = {
     id: ++taskState.seq,
     message,
@@ -225,6 +242,21 @@ export function closeIsland() {
 export function clearFinished() {
   taskState.tasks = taskState.tasks.filter((t) => t.status === 'running');
   if (!taskState.tasks.length) closeIsland();
+}
+
+/** 手动移除单条任务（运行中的任务会先停掉计时器与看门狗再移除） */
+export function removeTask(id) {
+  clearTaskTimer(id);
+  taskState.tasks = taskState.tasks.filter((t) => t.id !== id);
+  scheduleCollapse(600);
+}
+
+/** 清空全部任务记录（含仍在“运行中”的僵尸任务） */
+export function clearAllTasks() {
+  taskState.tasks.forEach((t) => clearTaskTimer(t.id));
+  taskState.tasks = [];
+  taskState.notice = null;
+  scheduleCollapse(600);
 }
 
 export function removeNotice() {

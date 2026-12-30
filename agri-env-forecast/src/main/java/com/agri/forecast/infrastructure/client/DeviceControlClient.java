@@ -10,9 +10,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 远程调用 agri-device：读取调控能力、下发预案自动调度
- */
 @FeignClient(name = "agri-device", fallbackFactory = ForecastFallbacks.DeviceControl.class)
 public interface DeviceControlClient {
 

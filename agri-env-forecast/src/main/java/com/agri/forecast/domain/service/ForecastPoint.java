@@ -5,9 +5,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 单个推演点位（含置信区间）
- */
 @Data
 public class ForecastPoint {
 

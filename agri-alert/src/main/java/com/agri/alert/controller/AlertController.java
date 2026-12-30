@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -62,12 +64,14 @@ public class AlertController {
 
     @GetMapping("/records")
     public R<List<AlertRecord>> records(@RequestParam(value = "farmId", required = false) Long farmId,
-                                        @RequestParam(value = "status", required = false) Integer status) {
+                                        @RequestParam(value = "status", required = false) Integer status,
+                                        @RequestParam(value = "category", required = false) String category) {
         return R.ok(recordMapper.selectList(new LambdaQueryWrapper<AlertRecord>()
                 .eq(farmId != null, AlertRecord::getFarmId, farmId)
                 .eq(status != null, AlertRecord::getStatus, status)
+                .eq(category != null && !category.trim().isEmpty(), AlertRecord::getCategory, category)
                 .orderByDesc(AlertRecord::getCreateTime)
-                .last("limit 100")));
+                .last("limit 200")));
     }
 
     @PostMapping("/records")
@@ -82,9 +86,25 @@ public class AlertController {
         if (record.getLevel() == null) {
             record.setLevel(2);
         }
+        if (record.getCategory() == null || record.getCategory().trim().isEmpty()) {
+            record.setCategory(categoryOf(record.getMetric()));
+        }
         record.setCreateTime(LocalDateTime.now());
         recordMapper.insert(record);
         return R.ok(record);
+    }
+
+    private String categoryOf(String metric) {
+        if (metric == null) {
+            return "ENV";
+        }
+        if (metric.startsWith("设备") || metric.contains("心跳") || metric.contains("故障")) {
+            return "DEVICE";
+        }
+        if (metric.contains("服务") || metric.contains("系统") || metric.contains("超时")) {
+            return "SYSTEM";
+        }
+        return "ENV";
     }
 
     @PostMapping("/records/{id}/handle")
@@ -101,9 +121,6 @@ public class AlertController {
         return R.ok(record);
     }
 
-    /**
-     * 规则巡检：拉取地块最新数据，逐条阈值规则比对，越界即生成告警（30 分钟内同规则不重复告警）
-     */
     @PostMapping("/check")
     public R<List<AlertRecord>> check(@RequestParam("farmId") Long farmId) {
         List<AlertRule> rules = ruleMapper.selectList(new LambdaQueryWrapper<AlertRule>()
@@ -170,5 +187,142 @@ public class AlertController {
         String direction = tooHigh ? "高于上限" : "低于下限";
         String limit = tooHigh ? rule.getMaxValue().toString() : rule.getMinValue().toString();
         return String.format("%s告警：%s当前值 %s，%s %s", levelName, rule.getMetric(), value, direction, limit);
+    }
+
+    private static final long HEARTBEAT_TIMEOUT_MINUTES = 30L;
+
+    private static final long DEVICE_DEDUPE_MINUTES = 30L;
+
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    @PostMapping("/check-device")
+    public R<List<AlertRecord>> checkDevice(@RequestParam("farmId") Long farmId) {
+        List<Map<String, Object>> devices;
+        try {
+            R<List<Map<String, Object>>> resp = deviceClient.list(farmId);
+            devices = resp == null || resp.getData() == null ? Collections.emptyList() : resp.getData();
+        } catch (Exception e) {
+            throw new BizException("设备服务不可用，无法巡检：" + e.getMessage());
+        }
+        if (devices.isEmpty()) {
+            return R.ok(Collections.emptyList());
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        List<AlertRecord> created = new ArrayList<>();
+        for (Map<String, Object> d : devices) {
+            Object noObj = d.get("deviceNo");
+            if (noObj == null) {
+                continue;
+            }
+            String deviceNo = String.valueOf(noObj);
+            String name = d.get("name") == null ? deviceNo : String.valueOf(d.get("name"));
+            String type = d.get("type") == null ? "" : String.valueOf(d.get("type"));
+            int status = d.get("status") == null ? 0 : Integer.parseInt(String.valueOf(d.get("status")));
+            LocalDateTime beat = parseTime(d.get("lastHeartbeat"));
+            boolean actuator = "IRRIGATION".equals(type) || "FAN".equals(type) || "SHADE".equals(type);
+
+            String metric;
+            int level;
+            String content;
+            if (status != 1) {
+                if (actuator) {
+                    metric = "设备故障";
+                    level = 3;
+                    content = "执行器失联：" + name + "（" + deviceNo + "）离线，调控动作无法下发，请检查供电与网关";
+                } else {
+                    metric = "设备离线";
+                    level = 2;
+                    content = "设备离线：" + name + "（" + deviceNo + "）"
+                            + (beat == null ? "无心跳记录" : "最后心跳 " + beat.format(TIME_FMT));
+                }
+            } else if (beat != null && beat.isBefore(now.minusMinutes(HEARTBEAT_TIMEOUT_MINUTES))) {
+                metric = "心跳超时";
+                level = actuator ? 2 : 1;
+                content = "心跳超时：" + name + "（" + deviceNo + "）超过 "
+                        + HEARTBEAT_TIMEOUT_MINUTES + " 分钟未上报，最后心跳 " + beat.format(TIME_FMT);
+            } else {
+                continue;
+            }
+
+            Integer recent = recordMapper.selectCount(new LambdaQueryWrapper<AlertRecord>()
+                    .eq(AlertRecord::getCategory, "DEVICE")
+                    .eq(AlertRecord::getDeviceNo, deviceNo)
+                    .eq(AlertRecord::getMetric, metric)
+                    .gt(AlertRecord::getCreateTime, now.minusMinutes(DEVICE_DEDUPE_MINUTES)));
+            if (recent != null && recent > 0) {
+                continue;
+            }
+
+            AlertRecord record = new AlertRecord();
+            record.setFarmId(farmId);
+            record.setDeviceNo(deviceNo);
+            record.setMetric(metric);
+            record.setCategory("DEVICE");
+            record.setLevel(level);
+            record.setStatus(0);
+            record.setContent(content);
+            record.setCreateTime(now);
+            recordMapper.insert(record);
+            created.add(record);
+        }
+        return R.ok(created);
+    }
+
+    @PostMapping("/check-all")
+    public R<Map<String, Object>> checkAll(@RequestParam("farmId") Long farmId) {
+        List<AlertRecord> env = new ArrayList<>();
+        List<AlertRecord> device = new ArrayList<>();
+        String envError = null;
+        String deviceError = null;
+        try {
+            R<List<AlertRecord>> r = check(farmId);
+            if (r != null && r.getData() != null) {
+                env = r.getData();
+            }
+        } catch (Exception e) {
+            envError = e.getMessage();
+        }
+        try {
+            R<List<AlertRecord>> r = checkDevice(farmId);
+            if (r != null && r.getData() != null) {
+                device = r.getData();
+            }
+        } catch (Exception e) {
+            deviceError = e.getMessage();
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("envCount", env.size());
+        map.put("deviceCount", device.size());
+        map.put("total", env.size() + device.size());
+        List<AlertRecord> all = new ArrayList<>(env);
+        all.addAll(device);
+        map.put("records", all);
+        if (envError != null) {
+            map.put("envError", envError);
+        }
+        if (deviceError != null) {
+            map.put("deviceError", deviceError);
+        }
+        return R.ok(map);
+    }
+
+    private LocalDateTime parseTime(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String text = String.valueOf(value).trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            String norm = text.length() > 19 ? text.substring(0, 19) : text;
+            if (norm.length() > 10 && norm.charAt(10) == 'T') {
+                norm = norm.substring(0, 10) + " " + norm.substring(11);
+            }
+            return LocalDateTime.parse(norm, TIME_FMT);
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

@@ -10,7 +10,7 @@ import com.agri.contracts.dto.RiskWarningDTO;
 import com.agri.contracts.dto.ZoningAdviceDTO;
 import com.agri.suitability.application.AssessmentCommandService;
 import com.agri.suitability.application.AssessmentQueryService;
-import com.agri.suitability.infrastructure.config.SentinelGuard;
+import com.agri.suitability.infrastructure.config.SuitabilitySentinelGuard;
 import com.agri.suitability.interfaces.dto.AssessRequest;
 import com.agri.suitability.interfaces.dto.BatchAssessRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,9 +30,6 @@ import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 农业适宜性评估 REST 接口：命令（触发评估）与查询（结果/区划/风险/统计）分离
- */
 @Validated
 @RestController
 @Tag(name = "适宜性评估", description = "作物适宜性评分、种植区划研判、风险预警")
@@ -41,10 +38,10 @@ public class AssessmentController {
 
     private final AssessmentCommandService commandService;
     private final AssessmentQueryService queryService;
-    private final SentinelGuard sentinelGuard;
+    private final SuitabilitySentinelGuard sentinelGuard;
 
     public AssessmentController(AssessmentCommandService commandService, AssessmentQueryService queryService,
-                                SentinelGuard sentinelGuard) {
+                                SuitabilitySentinelGuard sentinelGuard) {
         this.commandService = commandService;
         this.queryService = queryService;
         this.sentinelGuard = sentinelGuard;
@@ -72,7 +69,7 @@ public class AssessmentController {
                 try {
                     list.add(commandService.evaluate(parcelId, req.getCropName(), "BATCH", force, null));
                 } catch (Exception e) {
-                    // 单个地块失败不影响其余地块
+
                     org.slf4j.LoggerFactory.getLogger(AssessmentController.class)
                             .warn("批量评估单地块失败 parcelId={}, err={}", parcelId, e.getMessage());
                 }

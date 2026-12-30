@@ -7,9 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 适宜性评估聚合结果 DTO
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AssessmentDTO {

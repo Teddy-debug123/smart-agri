@@ -5,13 +5,9 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 气象区域：城市 + 下属区县，携带经纬度、海拔与气候区划
- */
 @Data
 public class MeteoRegion {
 
-    /** 区域编码，形如 CN-370200 */
     private String code;
     private String province;
     private String city;
@@ -19,7 +15,7 @@ public class MeteoRegion {
     private double lon;
     private ClimateZone zone;
     private int elevation;
-    /** 下属区县（可空），用于「城市/区县」模糊检索与经纬度回填 */
+
     private List<District> districts = new ArrayList<>();
 
     public MeteoRegion() {

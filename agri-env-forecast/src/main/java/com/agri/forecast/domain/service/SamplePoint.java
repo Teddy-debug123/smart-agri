@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 历史样本点
- */
 @Data
 @AllArgsConstructor
 public class SamplePoint {

@@ -6,9 +6,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 一次诊断的整体结论（领域层输出，不依赖持久化）
- */
 @Data
 public class StressOutcome {
 

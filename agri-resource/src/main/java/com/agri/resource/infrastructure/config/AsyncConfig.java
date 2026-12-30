@@ -5,9 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
-/**
- * 异步任务线程池（事件分发、归档不影响主请求）
- */
 @Configuration
 public class AsyncConfig {
 

@@ -29,9 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.validation.Valid;
 import java.util.List;
 
-/**
- * 地块台账 REST 接口：CQRS 命令/查询分离
- */
 @Validated
 @RestController
 @Tag(name = "地块台账", description = "地块资源主数据：增删改查、基线、快照、适宜性绑定")

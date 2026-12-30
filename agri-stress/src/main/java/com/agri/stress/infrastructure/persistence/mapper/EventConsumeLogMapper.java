@@ -5,9 +5,6 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/**
- * 事件消费幂等 Mapper
- */
 @Mapper
 public interface EventConsumeLogMapper {
 

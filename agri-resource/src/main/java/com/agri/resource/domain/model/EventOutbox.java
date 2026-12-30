@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 领域事件发件箱（Outbox）
- */
 @Data
 @TableName("t_event_outbox")
 public class EventOutbox {
@@ -20,7 +17,7 @@ public class EventOutbox {
     private String eventType;
     private String routingKey;
     private String payload;
-    /** 0-待投递 1-已投递 2-投递失败 */
+
     private Integer status;
     private Integer retryCount;
     private LocalDateTime nextRetryTime;

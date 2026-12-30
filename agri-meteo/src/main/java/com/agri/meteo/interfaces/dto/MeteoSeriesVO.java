@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * 气象时序：历史实况或未来预报，points 内每点自带可信度与来源
- */
 @Data
 @Schema(description = "区域气象时序")
 public class MeteoSeriesVO {

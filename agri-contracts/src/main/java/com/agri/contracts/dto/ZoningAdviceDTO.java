@@ -7,9 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 种植区划研判结果 DTO
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ZoningAdviceDTO {
@@ -19,7 +16,7 @@ public class ZoningAdviceDTO {
     private String currentCrop;
     private String recommendedCrop;
     private BigDecimal recommendedScore;
-    /** OPTIMAL/SUITABLE/MARGINAL/UNSUITABLE */
+
     private String zoneType;
     private String advice;
     private List<CropScoreDTO> ranking;

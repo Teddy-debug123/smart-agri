@@ -19,10 +19,8 @@ public class Batch {
 
     private Long farmId;
 
-    /** 作物名称 */
     private String cropName;
 
-    /** 品种 */
     private String variety;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -31,10 +29,8 @@ public class Batch {
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate harvestDate;
 
-    /** 预计产量（kg） */
     private BigDecimal expectYield;
 
-    /** 1-生长中 2-已收获 */
     private Integer status;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")

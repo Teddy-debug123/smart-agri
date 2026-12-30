@@ -7,9 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * 分级农事处置处方
- */
 @Data
 @TableName("t_stress_prescription")
 public class StressPrescription {
@@ -23,7 +20,7 @@ public class StressPrescription {
     private String title;
     private String actionsJson;
     private String urgency;
-    /** PENDING / DISPATCHED / ACKED */
+
     private String status;
     private Long assignedTo;
     private String dispatchNote;

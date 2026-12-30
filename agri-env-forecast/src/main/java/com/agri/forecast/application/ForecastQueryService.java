@@ -22,9 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 推演查询服务（读侧）
- */
 @Service
 public class ForecastQueryService {
 

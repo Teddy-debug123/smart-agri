@@ -21,9 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
-/**
- * 气象环境基础元数据命令服务
- */
 @Service
 public class WeatherCommandService {
 

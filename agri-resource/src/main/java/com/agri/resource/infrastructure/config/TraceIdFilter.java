@@ -13,9 +13,6 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.UUID;
 
-/**
- * 链路追踪兜底：优先使用 Sleuth 写入 MDC 的 traceId，否则透传/生成 X-Trace-Id
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class TraceIdFilter extends OncePerRequestFilter {
@@ -37,7 +34,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(request, response);
         } finally {
-            // 仅清理非 Sleuth 管理的场景
+
             if (request.getHeader(TRACE_HEADER) != null || MDC.get("spanId") == null) {
                 MDC.remove("traceId");
             }

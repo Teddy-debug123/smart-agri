@@ -5,9 +5,6 @@ import lombok.Data;
 
 import javax.validation.constraints.NotNull;
 
-/**
- * 创建推演任务请求
- */
 @Data
 @Schema(description = "创建环境推演任务")
 public class CreateTaskRequest {

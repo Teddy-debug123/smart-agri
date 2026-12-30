@@ -10,19 +10,14 @@ import java.util.Map;
 
 public interface OrderMapper extends BaseMapper<Order> {
 
-    @Select("SELECT product_name AS name, SUM(quantity) AS quantity, SUM(amount) AS amount " +
-            "FROM t_order GROUP BY product_name ORDER BY amount DESC LIMIT 5")
+    @Select("SELECT p.name AS name, SUM(o.quantity) AS quantity, SUM(o.amount) AS amount " +
+            "FROM t_order o JOIN t_product p ON p.id = o.product_id " +
+            "WHERE p.status = 1 GROUP BY p.name ORDER BY amount DESC LIMIT 5")
     List<Map<String, Object>> selectHotProducts();
 
-    /**
-     * 按幂等键查订单，用于幂等重放
-     */
     @Select("SELECT * FROM t_order WHERE request_no = #{requestNo} LIMIT 1")
     Order selectByRequestNo(@Param("requestNo") String requestNo);
 
-    /**
-     * 按幂等键前缀批量查（购物车结算是一批订单，键为「批次键#商品id」）
-     */
     @Select("SELECT * FROM t_order WHERE request_no LIKE CONCAT(#{prefix}, '%') ESCAPE '!' ORDER BY id")
     List<Order> selectByRequestPrefix(@Param("prefix") String prefix);
 }

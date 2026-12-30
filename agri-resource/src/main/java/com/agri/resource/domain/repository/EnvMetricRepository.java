@@ -6,9 +6,6 @@ import com.agri.resource.domain.model.EnvMetric;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 环境指标仓储端口
- */
 public interface EnvMetricRepository {
 
     void insert(EnvMetric metric);
@@ -21,8 +18,5 @@ public interface EnvMetricRepository {
 
     List<MetricStatDTO> selectMetricStats(Long parcelId);
 
-    /**
-     * 归档 retainDays 天前的数据，返回归档条数
-     */
     int archiveOlderThan(int retainDays);
 }

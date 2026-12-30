@@ -1,8 +1,5 @@
 package com.agri.stress.domain.model;
 
-/**
- * 五类作物环境胁迫：高温、干旱、强光、弱光、高湿闷棚
- */
 public enum StressType {
 
     HEAT("高温", "TEMP", true),
@@ -13,7 +10,7 @@ public enum StressType {
 
     private final String label;
     private final String metricCode;
-    /** true 表示超上限触发，false 表示低于下限触发 */
+
     private final boolean upperBound;
 
     StressType(String label, String metricCode, boolean upperBound) {

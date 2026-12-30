@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import PageHead from '../components/PageHead.vue';
+import ShipDialog from '../components/ShipDialog.vue';
 import * as api from '../api';
 import { auth } from '../store/auth';
 import { useToast } from '../composables/useToast';
@@ -13,6 +14,7 @@ const router = useRouter();
 const cart = ref({ items: [], totalAmount: 0, totalQuantity: 0 });
 const selected = ref([]); // 勾选的购物车条目 id
 const pending = ref(false);
+const shipOpen = ref(false);
 
 /** 勾选的行 */
 const selectedItems = computed(() => cart.value.items.filter((i) => selected.value.includes(i.id)));
@@ -84,8 +86,8 @@ async function clearAll() {
   }
 }
 
-/** 结算勾选条目：一次点击一个幂等键，重复点击/网络重试都不会重复下单 */
-async function checkout() {
+/** 结算勾选条目：先填收货信息，再提交；一次点击一个幂等键，重复点击/网络重试都不会重复下单 */
+function checkout() {
   if (pending.value) return;
   if (!selected.value.length) {
     toast('先勾选要结算的商品');
@@ -95,15 +97,20 @@ async function checkout() {
     toast('勾选里有已下架商品，请先移除');
     return;
   }
+  shipOpen.value = true;
+}
+
+async function confirmShip(receiver) {
   pending.value = true;
   try {
-    const r = await api.checkoutCart(auth.user?.id, newRequestId(), selected.value);
+    const r = await api.checkoutCart(auth.user?.id, newRequestId(), selected.value, receiver);
     toast(
       r.replayed
         ? `这批已经结算过了，返回原订单 ${r.orderCount} 张`
         : `结算成功：${r.orderCount} 单，合计 ¥${Number(r.totalAmount).toFixed(2)}`
     );
     selected.value = [];
+    shipOpen.value = false;
     await loadCart();
   } catch (e) {
     toast('结算失败：' + e.message);
@@ -120,7 +127,6 @@ onMounted(loadCart);
     <PageHead
       eyebrow="CART · IDEMPOTENT CHECKOUT"
       title="购物车"
-      desc="勾选要结算的条目，一次结算只用一个幂等键：重复点击或网络重试都不会重复下单。"
       service="agri-market"
       icon="market"
     >
@@ -193,5 +199,15 @@ onMounted(loadCart);
         </button>
       </div>
     </div>
+
+    <ShipDialog
+      :open="shipOpen"
+      :amount="selectedAmount"
+      :count="selectedItems.length"
+      :item-label="selectedItems.map((i) => `${i.productName} × ${i.quantity}`).join('、')"
+      :submitting="pending"
+      @confirm="confirmShip"
+      @close="shipOpen = false"
+    />
   </section>
 </template>

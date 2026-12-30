@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 环境指标更新事件负载
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class EnvMetricUpdatedPayload {

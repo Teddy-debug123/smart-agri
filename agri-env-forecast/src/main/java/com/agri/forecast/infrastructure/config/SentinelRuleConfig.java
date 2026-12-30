@@ -9,9 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import javax.annotation.PostConstruct;
 import java.util.Collections;
 
-/**
- * Sentinel 流控规则初始化
- */
 @Slf4j
 @Configuration
 public class SentinelRuleConfig {

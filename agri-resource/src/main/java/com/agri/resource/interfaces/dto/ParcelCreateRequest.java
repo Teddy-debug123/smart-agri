@@ -7,9 +7,6 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
-/**
- * 创建地块命令
- */
 @Data
 public class ParcelCreateRequest {
 

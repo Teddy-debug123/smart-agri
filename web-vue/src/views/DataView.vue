@@ -601,7 +601,6 @@ onBeforeUnmount(stopPolling);
     <PageHead
       eyebrow="LIVE · STRESS · FORECAST"
       title="环境数据"
-      desc="实况、时序与推演同屏：指标卡对标天气 App，画布串联历史胁迫色带与未来推演，右侧抽屉承载诊断与预案。"
       service="agri-stress"
       icon="data"
     >

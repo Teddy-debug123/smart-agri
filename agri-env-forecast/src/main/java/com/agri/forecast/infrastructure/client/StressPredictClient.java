@@ -7,9 +7,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.Map;
 
-/**
- * 远程调用 agri-stress：把未来环境序列送入预胁迫推演
- */
 @FeignClient(name = "agri-stress", fallbackFactory = ForecastFallbacks.StressPredict.class)
 public interface StressPredictClient {
 

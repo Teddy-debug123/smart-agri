@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import Icon from '../components/Icon.vue';
 import PageHead from '../components/PageHead.vue';
+import PayDialog from '../components/PayDialog.vue';
 import * as api from '../api';
 import { auth } from '../store/auth';
 import { useToast } from '../composables/useToast';
@@ -12,6 +13,10 @@ const loading = ref(false);
 const paying = ref(false);
 const filter = ref(-1); // -1 全部
 const selected = ref([]); // 勾选的待付款订单 id
+const payOpen = ref(false);
+const payIds = ref([]);
+const payAmount = ref(0);
+const payLabel = { ALIPAY: '支付宝', WECHAT: '微信支付' };
 const statusText = ['待付款', '已付款', '已发货', '已完成'];
 
 const tabs = [
@@ -69,17 +74,30 @@ async function loadOrders() {
   }
 }
 
-async function pay(ids) {
+/** 点付款先弹收银台选支付方式，选定后才真正调用付款接口 */
+function pay(ids) {
   if (paying.value) return;
   if (!ids.length) {
     toast('先勾选要付款的订单');
     return;
   }
+  payIds.value = ids;
+  payAmount.value = orders.value
+    .filter((o) => ids.includes(o.id))
+    .reduce((s, o) => s + Number(o.amount || 0), 0);
+  payOpen.value = true;
+}
+
+async function confirmPay(method) {
+  const ids = payIds.value;
+  if (!ids.length) return;
   paying.value = true;
   try {
-    const r = await api.payOrders(auth.user?.id, ids);
-    toast(r.paidCount ? `${r.message}，合计 ¥${Number(r.amount).toFixed(2)}` : r.message);
+    const r = await api.payOrders(auth.user?.id, ids, method);
+    const label = method === 'WECHAT' ? '微信支付' : '支付宝';
+    toast(r.paidCount ? `${label}·${r.message}，合计 ¥${Number(r.amount).toFixed(2)}` : r.message);
     selected.value = [];
+    payOpen.value = false;
     await loadOrders();
   } catch (e) {
     toast('付款失败：' + e.message);
@@ -96,7 +114,6 @@ onMounted(loadOrders);
     <PageHead
       eyebrow="ORDERS · PAY IN BATCH"
       title="我的订单"
-      desc="按状态筛选订单，勾选多张待付款订单后一次付款；结算与付款都在 agri-market 内完成。"
       service="agri-market"
       icon="box"
     >
@@ -155,10 +172,20 @@ onMounted(loadOrders);
               />
             </td>
             <td>{{ o.orderNo }}</td>
-            <td>{{ o.productName }}</td>
+            <td>
+              {{ o.productName }}
+              <small v-if="o.receiverName" class="recv" :title="o.receiverAddress">
+                {{ o.receiverName }} · {{ o.receiverPhone }}
+              </small>
+            </td>
             <td class="num">{{ o.quantity }}</td>
             <td class="num">¥{{ Number(o.amount).toFixed(2) }}</td>
-            <td><span class="status" :class="'s' + o.status">{{ statusText[o.status] || o.status }}</span></td>
+            <td>
+              <span class="status" :class="'s' + o.status">{{ statusText[o.status] || o.status }}</span>
+              <em v-if="o.payMethod" class="pay-way" :class="`is-${String(o.payMethod).toLowerCase()}`">
+                {{ payLabel[o.payMethod] || o.payMethod }}
+              </em>
+            </td>
             <td>{{ o.createTime }}</td>
             <td>
               <button v-if="o.status === 0" class="btn sm pay-btn" :disabled="paying" @click="pay([o.id])">付款</button>
@@ -168,7 +195,7 @@ onMounted(loadOrders);
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="4">本页合计</td>
+            <td colspan="4">本页订单金额（含待付款）</td>
             <td class="num">¥{{ shownAmount.toFixed(2) }}</td>
             <td colspan="3"></td>
           </tr>
@@ -198,5 +225,14 @@ onMounted(loadOrders);
         <button class="btn ghost" @click="$router.push('/market')">去农品商城下单</button>
       </div>
     </div>
+
+    <PayDialog
+      :open="payOpen"
+      :amount="payAmount"
+      :count="payIds.length"
+      :submitting="paying"
+      @confirm="confirmPay"
+      @close="payOpen = false"
+    />
   </section>
 </template>

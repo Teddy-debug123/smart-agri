@@ -6,9 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.Map;
 
-/**
- * 适宜性评估统计概览
- */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AssessmentSummaryDTO {

@@ -8,14 +8,14 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/**
- * 农业资源主微服务启动类
- */
 @EnableAsync
 @EnableScheduling
-@EnableFeignClients
+@EnableFeignClients(basePackages = {"com.agri.resource", "com.agri.suitability"})
 @EnableDiscoveryClient
-@MapperScan("com.agri.resource.infrastructure.persistence.mapper")
+@MapperScan({
+        "com.agri.resource.infrastructure.persistence.mapper",
+        "com.agri.suitability.infrastructure.persistence.mapper"
+})
 @SpringBootApplication(scanBasePackages = "com.agri")
 public class ResourceApplication {
 

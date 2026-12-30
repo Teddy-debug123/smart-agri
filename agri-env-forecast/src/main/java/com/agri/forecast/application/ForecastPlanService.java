@@ -7,6 +7,7 @@ import com.agri.contracts.exception.ApiException;
 import com.agri.forecast.domain.model.ForecastPlan;
 import com.agri.forecast.domain.model.ForecastTask;
 import com.agri.forecast.infrastructure.client.DeviceControlClient;
+import com.agri.forecast.infrastructure.client.UserTaskClient;
 import com.agri.forecast.infrastructure.mq.ForecastEventPublisher;
 import com.agri.forecast.infrastructure.persistence.mapper.ForecastPlanMapper;
 import com.agri.forecast.infrastructure.persistence.mapper.ForecastTaskMapper;
@@ -15,6 +16,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -22,9 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 调控预案服务：预览、人工确认下发至 agri-device 自动调度
- */
 @Slf4j
 @Service
 public class ForecastPlanService {
@@ -32,22 +32,22 @@ public class ForecastPlanService {
     private final ForecastPlanMapper planMapper;
     private final ForecastTaskMapper taskMapper;
     private final DeviceControlClient deviceClient;
+    private final UserTaskClient userTaskClient;
     private final ForecastEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
 
     public ForecastPlanService(ForecastPlanMapper planMapper, ForecastTaskMapper taskMapper,
-                               DeviceControlClient deviceClient, ForecastEventPublisher eventPublisher,
+                               DeviceControlClient deviceClient, UserTaskClient userTaskClient,
+                               ForecastEventPublisher eventPublisher,
                                ObjectMapper objectMapper) {
         this.planMapper = planMapper;
         this.taskMapper = taskMapper;
         this.deviceClient = deviceClient;
+        this.userTaskClient = userTaskClient;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * 预案预览：仅标记状态，返回动作明细供前端确认
-     */
     public Map<String, Object> preview(Long planId) {
         ForecastPlan plan = load(planId);
         if ("DRAFT".equals(plan.getStatus())) {
@@ -61,9 +61,6 @@ public class ForecastPlanService {
         return result;
     }
 
-    /**
-     * 预案下发：调用 agri-device 执行自动调度，并记录下发状态
-     */
     public Map<String, Object> apply(Long planId) {
         ForecastPlan plan = load(planId);
         ForecastTask task = taskMapper.selectById(plan.getTaskId());
@@ -88,6 +85,7 @@ public class ForecastPlanService {
                 payload.put("planType", plan.getPlanType());
                 payload.put("actions", actions);
                 eventPublisher.publish(EventTypes.FORECAST_PLAN_APPLIED, payload);
+                result.put("taskCreated", createFarmTask(plan));
             }
             result.put("success", ok);
             result.put("message", ok ? "预案已下发至设备执行" : resp == null ? "下发失败" : resp.getMsg());
@@ -99,6 +97,49 @@ public class ForecastPlanService {
         }
         result.put("status", plan.getStatus());
         return result;
+    }
+
+    private boolean createFarmTask(ForecastPlan plan) {
+        Long userId = currentUserId();
+        if (userId == null) {
+            log.warn("预案 {} 下发后未取得登录用户，跳过农事任务生成", plan.getId());
+            return false;
+        }
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("userId", userId);
+            body.put("farmId", plan.getParcelId());
+            body.put("sourceService", "agri-env-forecast");
+            body.put("sourceNo", "PLAN" + plan.getId());
+            body.put("title", "调控预案执行 · " + (plan.getTitle() == null ? "地块" + plan.getParcelId() : plan.getTitle()));
+            body.put("content", plan.getActionsJson());
+            body.put("urgency", "TODAY");
+            R<Map<String, Object>> resp = userTaskClient.createTask(body);
+            boolean ok = resp != null && resp.getCode() != null && resp.getCode() == 200;
+            if (!ok) {
+                log.warn("预案 {} 农事任务生成失败：{}", plan.getId(), resp == null ? "空响应" : resp.getMsg());
+            }
+            return ok;
+        } catch (Exception e) {
+            log.warn("预案 {} 农事任务生成异常：{}", plan.getId(), e.getMessage());
+            return false;
+        }
+    }
+
+    private Long currentUserId() {
+        try {
+            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (attrs == null) {
+                return null;
+            }
+            String header = attrs.getRequest().getHeader("X-User-Id");
+            if (header == null || header.trim().isEmpty()) {
+                return null;
+            }
+            return Long.valueOf(header.trim());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private ForecastPlan load(Long planId) {

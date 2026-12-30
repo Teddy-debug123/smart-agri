@@ -27,9 +27,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/**
- * 地块台账命令服务（写侧）：新增/修改/删除/快照，变更写入 Outbox 并发布领域事件
- */
 @Slf4j
 @Service
 public class ParcelCommandService {
@@ -161,7 +158,6 @@ public class ParcelCommandService {
         existing.setTraceId(MDC.get("traceId"));
         existing.setUpdatedBy(operator);
 
-        // 归档历史版本
         parcelRepository.archive(existing, operator);
         int rows = parcelRepository.updateWithVersion(existing, expectedVersion);
         if (rows == 0) {
